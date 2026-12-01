@@ -12,18 +12,16 @@
 </head>
 <body>
 
-  <!-- Thanh điều khiển Demo cho buổi thuyết trình -->
+  <!-- Thanh trạng thái hệ thống (Firebase Live / Local Preview) -->
   <div class="demo-ribbon">
     <div class="container demo-ribbon-inner">
       <div class="demo-ribbon-badge">
-        <span class="demo-dot"></span>
-        <span><strong>Prototype Demo</strong> (Lưu cục bộ trên trình duyệt) · Nhóm 122 – FLF1007</span>
+        <span id="systemModeBadge" class="mode-pill local">● Chế độ xem trước (Local)</span>
+        <span id="systemModeText" style="font-size:0.78rem; color:#CBD9F5;">Dán <code>firebase-config.js</code> để bật đồng bộ nhiều máy miễn phí 100%</span>
       </div>
       <div class="demo-ribbon-actions">
-        <label for="demoUserSelect" style="font-size:0.78rem; color:#B7CBF6;">Vai trò demo:</label>
-        <select id="demoUserSelect" class="demo-switch-select" aria-label="Chuyển tài khoản demo"></select>
-        <button type="button" class="demo-mini-btn" id="openDemoGuideBtn">Kịch bản Demo</button>
-        <button type="button" class="demo-mini-btn" id="resetDemoBtn">Đặt lại dữ liệu</button>
+        <button type="button" class="demo-mini-btn" id="openDemoGuideBtn">Hướng dẫn sử dụng</button>
+        <button type="button" class="demo-mini-btn" id="seedDataBtn" title="Nạp 10 tin mẫu ULIS để demo">Nạp tin mẫu</button>
       </div>
     </div>
   </div>
@@ -47,9 +45,10 @@
       </nav>
 
       <div class="nav-actions">
-        <button type="button" class="account-pill" data-nav="profile" id="headerAccountBtn">
-          <span class="account-avatar" id="headerAvatar">MA</span>
-          <span class="account-name-text" id="headerUserName">Minh Anh</span>
+        <button type="button" class="btn btn-white btn-sm" id="headerLoginBtn">Đăng nhập / Đăng ký</button>
+        <button type="button" class="account-pill hidden" data-nav="profile" id="headerAccountBtn">
+          <span class="account-avatar" id="headerAvatar">U</span>
+          <span class="account-name-text" id="headerUserName">Tài khoản</span>
           <span class="notif-count hidden" id="headerNotifBadge">0</span>
         </button>
         <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Mở menu">
@@ -758,7 +757,7 @@
 
             <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
               <button type="submit" class="btn btn-lost" id="repSubmitBtn">Đăng tin tìm đồ</button>
-              <span style="font-size:0.83rem; color:var(--text-muted);">Đăng dưới tên tài khoản demo: <strong id="repCurrentUserLabel">Nguyễn Minh Anh</strong></span>
+              <span style="font-size:0.83rem; color:var(--text-muted);">Đăng dưới tài khoản: <strong id="repCurrentUserLabel">Chưa đăng nhập</strong></span>
             </div>
           </form>
 
@@ -800,9 +799,9 @@
             </div>
           </div>
 
-          <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
-            <span style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">Đổi nhanh vai trò để demo thuyết trình:</span>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;" id="profileSwitchButtons"></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" data-nav="report">+ Đăng tin mới</button>
+            <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Đăng xuất</button>
           </div>
         </div>
 
@@ -944,6 +943,11 @@
   <!-- Toast thông báo -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
+  <!-- Firebase SDK (v10 Compat - Miễn phí 100% gói Spark) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>

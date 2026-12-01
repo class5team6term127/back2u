@@ -1,48 +1,36 @@
-# BACK2U – ULIS Functional Lost & Found Website
+# BACK2U v4 – ULIS Functional Lost & Found (Chạy thật với Firebase Miễn phí 100%)
 
-**Thông điệp dự án:** *"Lost something? Found a connection!"*  
-**Nhóm thực hiện:** Nhóm 122 – Học phần CNTT & Truyền thông (FLF1007), Trường Đại học Ngoại ngữ – ĐHQGHN (ULIS).
-
----
-
-## 1. Cấu trúc thư mục
-```text
-back2u-ulis-v3/
-├── index.html       # Giao diện chính (Home Landing Page + Tìm đồ + Bản đồ + Đăng tin + Tài khoản + Về dự án)
-├── style.css        # Thiết kế responsive cho cả điện thoại và máy tính
-├── data.js          # Dữ liệu mẫu (10 tin Lost/Found tại ULIS + 3 tài khoản demo)
-├── app.js           # Xử lý tìm kiếm, lọc, bản đồ, gợi ý trùng khớp (Potential Match), xác minh & lưu localStorage
-├── assets/
-│   └── logo.svg     # Logo vector chính thức của BACK2U
-└── README.md        # Hướng dẫn triển khai GitHub Pages & kịch bản demo
-```
+## 1. Firebase gói Spark có miễn phí mãi mãi không?
+**Có, miễn phí 100% mãi mãi và KHÔNG cần thẻ ngân hàng:**
+- **Authentication (Đăng ký / Đăng nhập Email):** Miễn phí tới 50.000 người dùng/tháng.
+- **Firestore Database (Lưu tin đăng, ảnh nén, xác minh):** Miễn phí 50.000 lượt đọc/ngày, 20.000 lượt ghi/ngày, 1 GB lưu trữ.
+- Ảnh người dùng tải lên được tự động nén gọn (< 90KB) ngay trên trình duyệt rồi lưu thẳng vào Firestore nên **không cần bật Firebase Storage** (không cần nâng cấp gói Blaze).
 
 ---
 
-## 2. Cách đưa website lên GitHub Pages (chỉ mất 2 phút)
+## 2. Hướng dẫn bật Firebase trong 3 phút
 
-1. Giải nén file `BACK2U_ULIS_Website-v3.zip`.
-2. Truy cập [github.com](https://github.com), tạo một **Repository mới** (ví dụ đặt tên `back2u-ulis`), chọn chế độ **Public**.
-3. Chọn **Add file → Upload files**, sau đó kéo thả **toàn bộ các file và thư mục `assets` bên trong thư mục `back2u-ulis-v3/`** lên repository (đảm bảo `index.html` nằm ngay ở thư mục gốc của repo).
-4. Bấm **Commit changes**.
-5. Vào tab **Settings** của repository → chọn mục **Pages** ở thanh bên trái.
-6. Ở mục **Branch**, chọn `main` (hoặc `master`) và thư mục `/ (root)` → bấm **Save**.
-7. Chờ khoảng 1–2 phút, GitHub sẽ cấp đường dẫn trang web dạng:  
-   `https://<ten-github-cua-ban>.github.io/back2u-ulis-v3/`
+### Bước 1: Tạo Project
+1. Truy cập [https://console.firebase.google.com/](https://console.firebase.google.com/) và đăng nhập bằng tài khoản Google.
+2. Bấm **Create a project** → đặt tên `back2u-ulis` → tắt Google Analytics (cho nhanh) → bấm **Create project**.
+
+### Bước 2: Bật Đăng ký / Đăng nhập (Authentication)
+1. Ở menu bên trái chọn **Build → Authentication** → bấm **Get started**.
+2. Chọn **Email/Password** → gạt bật **Enable** → bấm **Save**.
+
+### Bước 3: Bật Cơ sở dữ liệu (Firestore Database)
+1. Ở menu bên trái chọn **Build → Firestore Database** → bấm **Create database**.
+2. Chọn vùng gần Việt Nam (ví dụ `asia-southeast1` – Singapore) → bấm **Next**.
+3. Chọn **Start in test mode** → bấm **Create**.
+
+### Bước 4: Lấy mã cấu hình dán vào `firebase-config.js`
+1. Bấm biểu tượng bánh răng ⚙️ (**Project settings**) ở góc trên bên trái.
+2. Kéo xuống mục **Your apps**, bấm biểu tượng **Web (`</>`)** → đặt tên `back2u-web` → bấm **Register app**.
+3. Copy 6 dòng bên trong `const firebaseConfig = { ... }` dán đè vào file **`firebase-config.js`** của thư mục `back2u-ulis-v4/`.
+4. Up toàn bộ các file trong `back2u-ulis-v4/` lên GitHub Pages là xong!
 
 ---
 
-## 3. Cách chỉnh sửa nhanh thông tin nhóm trước khi nộp
-- Mở file `index.html`, tìm chuỗi `back2u.ulis.nhom122@gmail.com` và `@ulis.back2u` để thay bằng email và link fanpage chính thức của nhóm bạn.
-- Nếu muốn thay đổi danh sách khu vực ULIS hoặc thêm bài đăng mẫu, mở file `data.js`.
-
----
-
-## 4. Kịch bản Demo End-to-End khi thuyết trình (60 giây)
-Website có sẵn thanh điều khiển Demo ở trên cùng giúp chuyển nhanh giữa **Nguyễn Minh Anh (người mất đồ)** và **Trần Quốc Bảo (người nhặt đồ)**:
-1. Ở tài khoản **Nguyễn Minh Anh**, tìm từ khóa `AirPods` tại khu vực `Nhà B2`.
-2. Mở tin **FOUND – Tai nghe không dây AirPods Pro** do Quốc Bảo đăng.
-3. Bấm **"Tôi nghĩ đây là đồ của mình"** → điền đặc điểm bí mật (`Có sticker hình con mèo nhỏ bên trong nắp hộp, trầy nhẹ góc trái`) → gửi yêu cầu.
-4. Đổi tài khoản trên thanh trên cùng sang **Trần Quốc Bảo** → bấm **Tài khoản** → tab **Yêu cầu nhận đồ gửi tới tôi**.
-5. Đối chiếu câu trả lời với đặc điểm bí mật → bấm **Chấp nhận xác minh** → bấm **Xác nhận đã trao trả (RETURNED)**.
-6. Bấm nút **Đặt lại dữ liệu** ở góc trên bên phải bất cứ lúc nào để đưa web về trạng thái demo ban đầu.
+## 3. Lưu ý thêm Domain GitHub Pages vào Firebase Auth
+Sau khi bật GitHub Pages (ví dụ link là `https://mintmint-yeu.github.io/back2u-ulis/`):
+- Vào **Firebase Console → Authentication → Settings → Authorized domains** → bấm **Add domain** → thêm `mintmint-yeu.github.io` (chỉ tên miền, không cần `https://`).

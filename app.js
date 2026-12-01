@@ -1,21 +1,26 @@
 /* =========================================================
-   BACK2U - Application Logic (SPA, Filters, Campus Map,
-   Potential Match, Claim & Verify, LocalStorage Persistence)
+   BACK2U v4 - Real User Auth & Real-time Firestore Database
+   + Automatic LocalStorage Fallback (Zero-config preview)
    ========================================================= */
 
 (function () {
   const STORAGE_KEYS = {
-    ITEMS: "back2u_items_v1",
-    CLAIMS: "back2u_claims_v1",
-    NOTIFS: "back2u_notifs_v1",
-    USER: "back2u_current_user_v1",
-    FEEDBACKS: "back2u_feedbacks_v1",
-    WORKSHOPS: "back2u_workshops_v1"
+    ITEMS: "back2u_v4_items",
+    CLAIMS: "back2u_v4_claims",
+    NOTIFS: "back2u_v4_notifs",
+    USERS: "back2u_v4_users",
+    CURRENT_USER: "back2u_v4_current_user",
+    FEEDBACKS: "back2u_v4_feedbacks",
+    WORKSHOPS: "back2u_v4_workshops"
   };
+
+  let useFirebase = false;
+  let auth = null;
+  let db = null;
 
   let state = {
     currentView: "home",
-    currentUserId: "user_a",
+    currentUser: null, // { id, name, shortName, initials, faculty, email }
     items: [],
     claims: [],
     notifications: [],
@@ -29,48 +34,8 @@
   };
 
   /* ========================
-     Storage & Init
+     Helpers
      ======================== */
-  function loadState() {
-    const savedItems = localStorage.getItem(STORAGE_KEYS.ITEMS);
-    const savedClaims = localStorage.getItem(STORAGE_KEYS.CLAIMS);
-    const savedNotifs = localStorage.getItem(STORAGE_KEYS.NOTIFS);
-    const savedUser = localStorage.getItem(STORAGE_KEYS.USER);
-    const savedFeedbacks = localStorage.getItem(STORAGE_KEYS.FEEDBACKS);
-    const savedWorkshops = localStorage.getItem(STORAGE_KEYS.WORKSHOPS);
-
-    state.items = savedItems ? JSON.parse(savedItems) : JSON.parse(JSON.stringify(INITIAL_ITEMS));
-    state.claims = savedClaims ? JSON.parse(savedClaims) : JSON.parse(JSON.stringify(INITIAL_CLAIMS));
-    state.notifications = savedNotifs ? JSON.parse(savedNotifs) : JSON.parse(JSON.stringify(INITIAL_NOTIFICATIONS));
-    state.currentUserId = savedUser || "user_a";
-    state.feedbacks = savedFeedbacks ? JSON.parse(savedFeedbacks) : [];
-    state.workshops = savedWorkshops ? JSON.parse(savedWorkshops) : [];
-  }
-
-  function saveState() {
-    localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(state.items));
-    localStorage.setItem(STORAGE_KEYS.CLAIMS, JSON.stringify(state.claims));
-    localStorage.setItem(STORAGE_KEYS.NOTIFS, JSON.stringify(state.notifications));
-    localStorage.setItem(STORAGE_KEYS.USER, state.currentUserId);
-    localStorage.setItem(STORAGE_KEYS.FEEDBACKS, JSON.stringify(state.feedbacks));
-    localStorage.setItem(STORAGE_KEYS.WORKSHOPS, JSON.stringify(state.workshops));
-  }
-
-  function resetDemoData() {
-    Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
-    state.selectedMapAreaId = null;
-    state.mapFilterType = "ALL";
-    state.mapFilterCategory = "ALL";
-    loadState();
-    saveState();
-    renderAll();
-    showToast("Đã khôi phục toàn bộ dữ liệu demo ban đầu!", "info");
-  }
-
-  function getCurrentUser() {
-    return DEMO_USERS.find((u) => u.id === state.currentUserId) || DEMO_USERS[0];
-  }
-
   function escapeHtml(str) {
     if (!str) return "";
     return String(str)
@@ -81,9 +46,17 @@
       .replace(/'/g, "&#39;");
   }
 
-  /* ========================
-     Toast Notification
-     ======================== */
+  function getInitials(name) {
+    const parts = (name || "U").trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function getShortName(name) {
+    const parts = (name || "Người dùng").trim().split(/\s+/);
+    return parts.length >= 2 ? parts.slice(-2).join(" ") : parts[0];
+  }
+
   function showToast(message, type = "success") {
     const container = document.getElementById("toastContainer");
     const toast = document.createElement("div");
@@ -95,11 +68,373 @@
       toast.style.transform = "translateY(8px)";
       toast.style.transition = "all 0.25s ease";
       setTimeout(() => toast.remove(), 260);
-    }, 3400);
+    }, 3600);
+  }
+
+  // Compress uploaded image on client side (< 90KB JPEG) so it fits Firestore free tier (no Storage/Blaze needed!)
+  function compressImage(file, maxWidth = 640, quality = 0.72) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
   }
 
   /* ========================
-     Category SVG Illustrations (Zero Broken Images!)
+     Firebase / Local Data Layer
+     ======================== */
+  function initBackend() {
+    const badge = document.getElementById("systemModeBadge");
+    const text = document.getElementById("systemModeText");
+
+    if (typeof isFirebaseConfigured === "function" && isFirebaseConfigured()) {
+      try {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        auth = firebase.auth();
+        db = firebase.firestore();
+        useFirebase = true;
+
+        badge.className = "mode-pill live";
+        badge.textContent = "● Firebase Live (Đồng bộ thật)";
+        text.innerHTML = "Tài khoản & tin đăng được lưu trực tuyến thời gian thực (miễn phí gói Spark).";
+
+        // Listen to Auth state
+        auth.onAuthStateChanged(async (fbUser) => {
+          if (fbUser) {
+            let profile = {
+              id: fbUser.uid,
+              name: fbUser.displayName || fbUser.email.split("@")[0],
+              faculty: "Sinh viên ULIS",
+              email: fbUser.email
+            };
+            try {
+              const doc = await db.collection("users").doc(fbUser.uid).get();
+              if (doc.exists) {
+                const d = doc.data();
+                profile.name = d.name || profile.name;
+                profile.faculty = d.faculty || profile.faculty;
+              }
+            } catch (err) {
+              console.warn("Read user profile error:", err);
+            }
+            profile.shortName = getShortName(profile.name);
+            profile.initials = getInitials(profile.name);
+            state.currentUser = profile;
+          } else {
+            state.currentUser = null;
+          }
+          renderAll();
+        });
+
+        // Real-time Firestore listeners
+        db.collection("items").orderBy("createdAt", "desc").onSnapshot((snap) => {
+          state.items = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+          renderAll();
+        }, (err) => {
+          console.error("Firestore items error:", err);
+          showToast("Chưa bật Firestore hoặc Rules chưa mở. Xem README.md để kiểm tra!", "warn");
+        });
+
+        db.collection("claims").orderBy("createdAt", "desc").onSnapshot((snap) => {
+          state.claims = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+          renderAll();
+        });
+
+        db.collection("notifications").orderBy("createdAt", "desc").onSnapshot((snap) => {
+          state.notifications = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+          renderAll();
+        });
+
+        db.collection("feedbacks").orderBy("createdAt", "desc").limit(10).onSnapshot((snap) => {
+          state.feedbacks = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+          renderFeedbackList();
+        });
+
+        return;
+      } catch (e) {
+        console.error("Firebase init failed, falling back to Local mode:", e);
+      }
+    }
+
+    // LocalStorage Fallback Mode
+    useFirebase = false;
+    badge.className = "mode-pill local";
+    badge.textContent = "● Chế độ Local (Chưa gắn Firebase)";
+    text.innerHTML = "Bạn vẫn có thể tạo tài khoản & đăng tin thử trên máy này. Dán <code>firebase-config.js</code> để chạy thật nhiều máy!";
+    loadLocalState();
+    renderAll();
+  }
+
+  function loadLocalState() {
+    const savedItems = localStorage.getItem(STORAGE_KEYS.ITEMS);
+    const savedClaims = localStorage.getItem(STORAGE_KEYS.CLAIMS);
+    const savedNotifs = localStorage.getItem(STORAGE_KEYS.NOTIFS);
+    const savedUser = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+    const savedFeedbacks = localStorage.getItem(STORAGE_KEYS.FEEDBACKS);
+
+    state.items = savedItems ? JSON.parse(savedItems) : JSON.parse(JSON.stringify(INITIAL_ITEMS));
+    state.claims = savedClaims ? JSON.parse(savedClaims) : JSON.parse(JSON.stringify(INITIAL_CLAIMS));
+    state.notifications = savedNotifs ? JSON.parse(savedNotifs) : JSON.parse(JSON.stringify(INITIAL_NOTIFICATIONS));
+    state.currentUser = savedUser ? JSON.parse(savedUser) : null;
+    state.feedbacks = savedFeedbacks ? JSON.parse(savedFeedbacks) : [];
+  }
+
+  function saveLocalState() {
+    if (useFirebase) return;
+    localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(state.items));
+    localStorage.setItem(STORAGE_KEYS.CLAIMS, JSON.stringify(state.claims));
+    localStorage.setItem(STORAGE_KEYS.NOTIFS, JSON.stringify(state.notifications));
+    localStorage.setItem(STORAGE_KEYS.FEEDBACKS, JSON.stringify(state.feedbacks));
+    if (state.currentUser) {
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(state.currentUser));
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+    }
+  }
+
+  async function seedSampleData() {
+    if (useFirebase) {
+      if (!state.currentUser) {
+        showToast("Hãy đăng nhập trước để nạp 10 tin mẫu ULIS lên Firebase!", "warn");
+        openAuthModal("login");
+        return;
+      }
+      const batch = db.batch();
+      INITIAL_ITEMS.forEach((item) => {
+        const ref = db.collection("items").doc(item.id);
+        batch.set(ref, { ...item, createdAt: item.createdAt || Date.now() }, { merge: true });
+      });
+      await batch.commit();
+      showToast("Đã nạp 10 tin mẫu ULIS lên Firestore thành công!", "success");
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.ITEMS);
+      localStorage.removeItem(STORAGE_KEYS.CLAIMS);
+      localStorage.removeItem(STORAGE_KEYS.NOTIFS);
+      loadLocalState();
+      saveLocalState();
+      renderAll();
+      showToast("Đã nạp lại 10 tin mẫu ULIS (Local)!", "info");
+    }
+  }
+
+  /* ========================
+     Authentication Modal (Register / Login)
+     ======================== */
+  function openAuthModal(defaultTab = "login", noticeText = "") {
+    const bodyHTML = `
+      ${noticeText ? `<div class="privacy-callout" style="margin-top:0; margin-bottom:16px;"><span>ℹ️</span><div>${escapeHtml(noticeText)}</div></div>` : ""}
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab-btn ${defaultTab === "login" ? "active" : ""}" id="tabLoginBtn">Đăng nhập</button>
+        <button type="button" class="auth-tab-btn ${defaultTab === "register" ? "active" : ""}" id="tabRegisterBtn">Tạo tài khoản mới</button>
+      </div>
+
+      <div id="authErrorBox" class="auth-error hidden"></div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" class="${defaultTab === "login" ? "" : "hidden"}">
+        <div class="form-field">
+          <label for="loginEmail">Email *</label>
+          <input type="email" id="loginEmail" class="form-control" required placeholder="VD: ban@vnu.edu.vn" />
+        </div>
+        <div class="form-field">
+          <label for="loginPassword">Mật khẩu *</label>
+          <input type="password" id="loginPassword" class="form-control" required minlength="6" placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;" id="loginSubmitBtn">Đăng nhập vào BACK2U</button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="registerForm" class="${defaultTab === "register" ? "" : "hidden"}">
+        <div class="form-row">
+          <div class="form-field">
+            <label for="regName">Họ và tên *</label>
+            <input type="text" id="regName" class="form-control" required placeholder="VD: Nguyễn Minh Anh" />
+          </div>
+          <div class="form-field">
+            <label for="regFaculty">Khoa / Đơn vị tại ULIS</label>
+            <input type="text" id="regFaculty" class="form-control" placeholder="VD: Khoa Tiếng Anh, K58..." />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="regEmail">Email *</label>
+          <input type="email" id="regEmail" class="form-control" required placeholder="VD: minhanh@vnu.edu.vn" />
+        </div>
+        <div class="form-field">
+          <label for="regPassword">Mật khẩu *</label>
+          <input type="password" id="regPassword" class="form-control" required minlength="6" placeholder="Tối thiểu 6 ký tự" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;" id="regSubmitBtn">Tạo tài khoản &amp; Bắt đầu</button>
+      </form>
+    `;
+
+    openModal("Tài khoản BACK2U", bodyHTML);
+
+    const tabLogin = document.getElementById("tabLoginBtn");
+    const tabReg = document.getElementById("tabRegisterBtn");
+    const loginForm = document.getElementById("loginForm");
+    const regForm = document.getElementById("registerForm");
+    const errBox = document.getElementById("authErrorBox");
+
+    function showAuthErr(msg) {
+      errBox.textContent = msg;
+      errBox.classList.remove("hidden");
+    }
+
+    tabLogin.addEventListener("click", () => {
+      tabLogin.classList.add("active");
+      tabReg.classList.remove("active");
+      loginForm.classList.remove("hidden");
+      regForm.classList.add("hidden");
+      errBox.classList.add("hidden");
+    });
+
+    tabReg.addEventListener("click", () => {
+      tabReg.classList.add("active");
+      tabLogin.classList.remove("active");
+      regForm.classList.remove("hidden");
+      loginForm.classList.add("hidden");
+      errBox.classList.add("hidden");
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.classList.add("hidden");
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+
+      if (useFirebase) {
+        const btn = document.getElementById("loginSubmitBtn");
+        btn.disabled = true;
+        btn.textContent = "Đang đăng nhập...";
+        try {
+          await auth.signInWithEmailAndPassword(email, password);
+          closeModal();
+          showToast("Đăng nhập thành công!", "success");
+        } catch (err) {
+          showAuthErr("Email hoặc mật khẩu không đúng (hoặc tài khoản chưa được đăng ký).");
+          btn.disabled = false;
+          btn.textContent = "Đăng nhập vào BACK2U";
+        }
+      } else {
+        const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+        const found = users.find((u) => u.email === email && u.password === password);
+        if (!found) {
+          showAuthErr("Không tìm thấy tài khoản khớp email/mật khẩu này. Hãy chuyển sang tab 'Tạo tài khoản mới'!");
+          return;
+        }
+        state.currentUser = {
+          id: found.id,
+          name: found.name,
+          shortName: getShortName(found.name),
+          initials: getInitials(found.name),
+          faculty: found.faculty,
+          email: found.email
+        };
+        saveLocalState();
+        renderAll();
+        closeModal();
+        showToast(`Chào mừng trở lại, ${found.name}!`, "success");
+      }
+    });
+
+    regForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.classList.add("hidden");
+      const name = document.getElementById("regName").value.trim();
+      const faculty = document.getElementById("regFaculty").value.trim() || "Sinh viên ULIS";
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPassword").value;
+
+      if (useFirebase) {
+        const btn = document.getElementById("regSubmitBtn");
+        btn.disabled = true;
+        btn.textContent = "Đang tạo tài khoản...";
+        try {
+          const cred = await auth.createUserWithEmailAndPassword(email, password);
+          await cred.user.updateProfile({ displayName: name });
+          await db.collection("users").doc(cred.user.uid).set({
+            name,
+            faculty,
+            email,
+            createdAt: Date.now()
+          });
+          closeModal();
+          showToast(`Tạo tài khoản thành công! Chào mừng ${name} đến với BACK2U.`, "success");
+        } catch (err) {
+          const msg =
+            err.code === "auth/email-already-in-use"
+              ? "Email này đã được đăng ký. Hãy chuyển sang tab Đăng nhập."
+              : err.code === "auth/weak-password"
+              ? "Mật khẩu cần ít nhất 6 ký tự."
+              : "Không thể tạo tài khoản: " + err.message;
+          showAuthErr(msg);
+          btn.disabled = false;
+          btn.textContent = "Tạo tài khoản & Bắt đầu";
+        }
+      } else {
+        const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+        if (users.some((u) => u.email === email)) {
+          showAuthErr("Email này đã tồn tại trên trình duyệt. Hãy chuyển sang tab Đăng nhập.");
+          return;
+        }
+        const newUser = {
+          id: "u_" + Date.now(),
+          name,
+          faculty,
+          email,
+          password
+        };
+        users.push(newUser);
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+        state.currentUser = {
+          id: newUser.id,
+          name: newUser.name,
+          shortName: getShortName(newUser.name),
+          initials: getInitials(newUser.name),
+          faculty: newUser.faculty,
+          email: newUser.email
+        };
+        saveLocalState();
+        renderAll();
+        closeModal();
+        showToast(`Đã tạo tài khoản cho ${name}!`, "success");
+      }
+    });
+  }
+
+  async function handleLogout() {
+    if (useFirebase && auth) {
+      await auth.signOut();
+    } else {
+      state.currentUser = null;
+      saveLocalState();
+      renderAll();
+    }
+    switchView("home");
+    showToast("Đã đăng xuất khỏi tài khoản.", "info");
+  }
+
+  /* ========================
+     Category SVG Illustrations
      ======================== */
   function getCategoryIllustration(category, type) {
     const bg = type === "LOST" ? "#FEF2F2" : "#F0FDF4";
@@ -129,6 +464,10 @@
      Navigation & View Switcher
      ======================== */
   function switchView(viewName, options = {}) {
+    if (viewName === "profile" && !state.currentUser) {
+      openAuthModal("login", "Đăng nhập hoặc tạo tài khoản để xem tin đã đăng và duyệt yêu cầu xác minh.");
+      return;
+    }
     state.currentView = viewName;
     document.querySelectorAll(".view-section").forEach((sec) => {
       sec.classList.toggle("active", sec.id === `view-${viewName}`);
@@ -151,17 +490,29 @@
   }
 
   /* ========================
-     Render Header & User Switchers
+     Render Header & User State
      ======================== */
   function renderUserUI() {
-    const user = getCurrentUser();
-    document.getElementById("headerAvatar").textContent = user.initials;
-    document.getElementById("headerUserName").textContent = user.shortName;
-    document.getElementById("repCurrentUserLabel").textContent = user.name;
+    const loginBtn = document.getElementById("headerLoginBtn");
+    const accBtn = document.getElementById("headerAccountBtn");
+    const repLabel = document.getElementById("repCurrentUserLabel");
 
-    const myNotifs = state.notifications.filter((n) => n.userId === user.id);
+    if (!state.currentUser) {
+      loginBtn.classList.remove("hidden");
+      accBtn.classList.add("hidden");
+      if (repLabel) repLabel.textContent = "Chưa đăng nhập (bấm Đăng tin sẽ mở khung Đăng nhập)";
+      return;
+    }
+
+    loginBtn.classList.add("hidden");
+    accBtn.classList.remove("hidden");
+    document.getElementById("headerAvatar").textContent = state.currentUser.initials;
+    document.getElementById("headerUserName").textContent = state.currentUser.shortName;
+    if (repLabel) repLabel.textContent = state.currentUser.name;
+
+    const myNotifs = state.notifications.filter((n) => n.userId === state.currentUser.id);
     const pendingIncoming = state.claims.filter(
-      (c) => c.itemOwnerId === user.id && c.status === "PENDING"
+      (c) => c.itemOwnerId === state.currentUser.id && c.status === "PENDING"
     );
     const totalAlerts = myNotifs.length + pendingIncoming.length;
 
@@ -172,15 +523,10 @@
     } else {
       badge.classList.add("hidden");
     }
-
-    const select = document.getElementById("demoUserSelect");
-    select.innerHTML = DEMO_USERS.map(
-      (u) => `<option value="${u.id}" ${u.id === user.id ? "selected" : ""}>${u.name} (${u.role.split("(")[0].trim()})</option>`
-    ).join("");
   }
 
   /* ========================
-     Render Item Card Component
+     Item Cards & Filters
      ======================== */
   function createItemCardHTML(item) {
     const statusInfo = STATUS_META[item.status] || STATUS_META.LOST;
@@ -215,18 +561,16 @@
     `;
   }
 
-  /* ========================
-     Render Home Recent Grid
-     ======================== */
   function renderHomeRecent() {
     const grid = document.getElementById("homeRecentGrid");
-    const recent = [...state.items].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
+    const recent = [...state.items].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 6);
+    if (recent.length === 0) {
+      grid.innerHTML = `<p style="color:var(--text-muted); grid-column:1/-1; text-align:center; padding:24px 0;">Chưa có tin đăng nào. Hãy là người đầu tiên đăng tin hoặc bấm "Nạp tin mẫu" ở thanh trên cùng!</p>`;
+      return;
+    }
     grid.innerHTML = recent.map(createItemCardHTML).join("");
   }
 
-  /* ========================
-     Render Find & Filters
-     ======================== */
   function populateSelectOptions() {
     const catSelects = ["filterCategory", "mapCategoryFilter", "repCategory"];
     catSelects.forEach((id) => {
@@ -277,7 +621,7 @@
         }
         return true;
       })
-      .sort((a, b) => b.createdAt - a.createdAt);
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
     document.getElementById("findResultCount").innerHTML = `<strong>${filtered.length}</strong> tin đăng phù hợp`;
     const grid = document.getElementById("findItemsGrid");
@@ -293,7 +637,7 @@
   }
 
   /* ========================
-     Interactive ULIS Campus SVG Map
+     Horizontal ULIS Campus Map
      ======================== */
   function getPinColor(item) {
     if (item.status === "RETURNED") return "#065F46";
@@ -580,7 +924,7 @@
   }
 
   /* ========================
-     Potential Match Engine (Rule-Based, Honest)
+     Potential Match Engine
      ======================== */
   function findPotentialMatches(targetItem) {
     const oppositeType = targetItem.type === "LOST" ? "FOUND" : "LOST";
@@ -623,7 +967,7 @@
   }
 
   /* ========================
-     Report Form Logic
+     Report Form (Requires Auth)
      ======================== */
   function setReportType(type) {
     document.getElementById("reportType").value = type;
@@ -650,9 +994,14 @@
     }
   }
 
-  function handleReportSubmit(e) {
+  async function handleReportSubmit(e) {
     e.preventDefault();
-    const user = getCurrentUser();
+    if (!state.currentUser) {
+      openAuthModal("register", "Vui lòng đăng nhập hoặc tạo tài khoản (chỉ mất 10 giây) để đăng tin Lost/Found!");
+      return;
+    }
+
+    const user = state.currentUser;
     const type = document.getElementById("reportType").value;
     const title = document.getElementById("repTitle").value.trim();
     const category = document.getElementById("repCategory").value;
@@ -664,7 +1013,6 @@
     const handoverNote = document.getElementById("repHandover").value.trim();
 
     const newItem = {
-      id: "item-" + Date.now(),
       type,
       title,
       category,
@@ -683,62 +1031,83 @@
       createdAt: Date.now()
     };
 
-    state.items.unshift(newItem);
-    const matches = findPotentialMatches(newItem);
+    const submitBtn = document.getElementById("repSubmitBtn");
+    submitBtn.disabled = true;
 
-    if (matches.length > 0) {
-      state.notifications.unshift({
-        id: "notif-" + Date.now(),
-        userId: user.id,
-        text: `Gợi ý khớp tin: Tìm thấy ${matches.length} tin có thể liên quan đến “${newItem.title}”.`,
-        itemId: matches[0].item.id,
-        time: "Vừa xong"
-      });
-    }
+    try {
+      let createdItem = { id: "item-" + Date.now(), ...newItem };
+      if (useFirebase) {
+        const docRef = await db.collection("items").add(newItem);
+        createdItem.id = docRef.id;
+      } else {
+        state.items.unshift(createdItem);
+        saveLocalState();
+      }
 
-    saveState();
-    renderAll();
+      const matches = findPotentialMatches(createdItem);
+      if (matches.length > 0) {
+        const notifData = {
+          userId: user.id,
+          text: `Gợi ý khớp tin: Tìm thấy ${matches.length} tin có thể liên quan đến “${newItem.title}”.`,
+          itemId: matches[0].item.id,
+          time: "Vừa xong",
+          createdAt: Date.now()
+        };
+        if (useFirebase) {
+          await db.collection("notifications").add(notifData);
+        } else {
+          state.notifications.unshift({ id: "notif-" + Date.now(), ...notifData });
+          saveLocalState();
+        }
+      }
 
-    // Show confirmation & potential matches
-    const successBox = document.getElementById("reportSuccessBox");
-    const matchBox = document.getElementById("reportMatchesContainer");
-    successBox.classList.remove("hidden");
+      renderAll();
 
-    if (matches.length > 0) {
-      matchBox.innerHTML = `
-        <div class="match-box">
-          <strong>🔎 Gợi ý tin có thể trùng khớp (Rule-based Matching):</strong>
-          <p style="font-size:0.84rem; color:var(--text-secondary); margin-top:4px;">
-            Có tin ${type === "LOST" ? "Found" : "Lost"} gần giống về danh mục, khu vực hoặc thời gian. Hãy kiểm tra và xác minh trước khi nhận.
-          </p>
-          ${matches
-            .map(
-              (m) => `
-            <div class="match-item-row">
-              <div>
-                <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(m.item.title)}</div>
-                <div style="font-size:0.78rem; color:var(--text-muted);">${m.reasons.join(" · ")}</div>
+      const successBox = document.getElementById("reportSuccessBox");
+      const matchBox = document.getElementById("reportMatchesContainer");
+      successBox.classList.remove("hidden");
+
+      if (matches.length > 0) {
+        matchBox.innerHTML = `
+          <div class="match-box">
+            <strong>🔎 Gợi ý tin có thể trùng khớp:</strong>
+            <p style="font-size:0.84rem; color:var(--text-secondary); margin-top:4px;">
+              Có tin ${type === "LOST" ? "Found" : "Lost"} gần giống về danh mục, khu vực hoặc thời gian.
+            </p>
+            ${matches
+              .map(
+                (m) => `
+              <div class="match-item-row">
+                <div>
+                  <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(m.item.title)}</div>
+                  <div style="font-size:0.78rem; color:var(--text-muted);">${m.reasons.join(" · ")}</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-open-item="${m.item.id}">Xem chi tiết</button>
               </div>
-              <button type="button" class="btn btn-primary btn-sm" data-open-item="${m.item.id}">Xem chi tiết</button>
-            </div>
-          `
-            )
-            .join("")}
-        </div>
-      `;
-    } else {
-      matchBox.innerHTML = `<p style="font-size:0.86rem; color:var(--text-secondary); margin-top:12px;">Hiện chưa có tin đối ứng trùng khớp ngay lập tức. Tin của bạn đã được ghim lên hệ thống để cộng đồng ULIS dễ dàng tra cứu.</p>`;
-    }
+            `
+              )
+              .join("")}
+          </div>
+        `;
+      } else {
+        matchBox.innerHTML = `<p style="font-size:0.86rem; color:var(--text-secondary); margin-top:12px;">Tin của bạn đã được hiển thị công khai trên danh sách Tìm đồ và Bản đồ ULIS!</p>`;
+      }
 
-    document.getElementById("reportForm").reset();
-    document.getElementById("repDate").value = getDaysAgoISO(0);
-    state.uploadedImageData = "";
-    document.getElementById("repImagePreview").classList.add("hidden");
-    showToast("Đã đăng tin thành công lên BACK2U!", "success");
+      document.getElementById("reportForm").reset();
+      document.getElementById("repDate").value = getDaysAgoISO(0);
+      state.uploadedImageData = "";
+      document.getElementById("repImagePreview").classList.add("hidden");
+      showToast("Đã đăng tin thành công lên BACK2U!", "success");
+    } catch (err) {
+      console.error("Post item error:", err);
+      showToast("Lỗi khi đăng tin: " + err.message, "warn");
+    } finally {
+      submitBtn.disabled = false;
+    }
   }
 
   /* ========================
-     Modal: Item Detail & Claim/Verify Flow
+     Modal: Item Detail & Claim/Verify
      ======================== */
   function openModal(title, bodyHTML) {
     document.getElementById("modalTitle").textContent = title;
@@ -756,24 +1125,24 @@
     const item = state.items.find((i) => i.id === itemId);
     if (!item) return;
 
-    const user = getCurrentUser();
-    const isOwner = item.authorId === user.id;
+    const user = state.currentUser;
+    const isOwner = user && item.authorId === user.id;
     const st = STATUS_META[item.status] || STATUS_META.LOST;
     const matches = findPotentialMatches(item);
     const thumb = item.imageData
       ? `<img src="${item.imageData}" alt="${escapeHtml(item.title)}" />`
       : getCategoryIllustration(item.category, item.type);
 
-    const existingClaimByMe = state.claims.find(
-      (c) => c.itemId === item.id && c.claimantId === user.id
-    );
+    const existingClaimByMe = user
+      ? state.claims.find((c) => c.itemId === item.id && c.claimantId === user.id)
+      : null;
 
     let actionHTML = "";
     if (item.status === "RETURNED") {
       actionHTML = `
         <div class="privacy-callout" style="background:#D1FAE5; border-color:#6EE7B7; color:#065F46;">
           <span>🎉</span>
-          <div><strong>Món đồ này đã được xác minh và trao trả thành công!</strong> Cảm ơn sự kết nối của cộng đồng ULIS.</div>
+          <div><strong>Món đồ này đã được xác minh và trao trả thành công!</strong></div>
         </div>
       `;
     } else if (isOwner) {
@@ -783,18 +1152,15 @@
           <p style="font-size:0.88rem; margin-top:4px; color:#78350F;">${escapeHtml(item.secretDetail)}</p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
-          <button type="button" class="btn btn-found btn-sm" id="modalMarkReturnedBtn" data-item-id="${item.id}">✅ Đánh dấu đã trao trả (RETURNED)</button>
-          <button type="button" class="btn btn-outline btn-sm" id="modalGoProfileClaimsBtn">Xem yêu cầu xác minh trong Tài khoản</button>
+          <button type="button" class="btn btn-found btn-sm" id="modalMarkReturnedBtn">✅ Đánh dấu đã trao trả (RETURNED)</button>
+          <button type="button" class="btn btn-outline btn-sm" id="modalGoProfileClaimsBtn">Xem yêu cầu xác minh</button>
         </div>
       `;
     } else if (existingClaimByMe) {
       actionHTML = `
         <div class="privacy-callout" style="background:#FFFBEB; border-color:#FDE68A; color:#92400E;">
           <span>⏳</span>
-          <div>
-            <strong>Bạn đã gửi yêu cầu xác minh cho tin này</strong> (Trạng thái: <em>${existingClaimByMe.status}</em>).<br/>
-            Hãy chuyển sang tài khoản <strong>${escapeHtml(item.authorName)}</strong> ở thanh trên cùng nếu bạn muốn thử bước người đăng duyệt yêu cầu!
-          </div>
+          <div><strong>Bạn đã gửi yêu cầu xác minh cho tin này</strong> (Trạng thái: <em>${existingClaimByMe.status}</em>). Đang chờ <strong>${escapeHtml(item.authorName)}</strong> đối chiếu.</div>
         </div>
       `;
     } else {
@@ -811,10 +1177,10 @@
         <form id="claimForm" class="hidden" style="margin-top:16px; background:#F8FAFC; border:1px solid var(--border); border-radius:12px; padding:16px;">
           <h4 style="margin-bottom:6px;">Bước xác minh quyền sở hữu (Claim &amp; Verify)</h4>
           <p style="font-size:0.83rem; color:var(--text-secondary); margin-bottom:12px;">
-            Để tránh nhận nhầm hoặc mạo nhận, hãy mô tả một vài <strong>đặc điểm riêng tư</strong> mà bài đăng công khai không hiển thị (VD: sticker bên trong, vết xước, phụ kiện kèm theo...).
+            Mô tả một vài <strong>đặc điểm riêng tư</strong> không hiển thị công khai để chủ bài đăng đối chiếu.
           </p>
           <div class="form-field">
-            <label for="claimAnswer">Mô tả đặc điểm bí mật để đối chiếu *</label>
+            <label for="claimAnswer">Mô tả đặc điểm bí mật *</label>
             <textarea id="claimAnswer" class="form-control" rows="3" required placeholder="Nhập đặc điểm riêng tư của món đồ..."></textarea>
           </div>
           <div class="form-field">
@@ -833,7 +1199,7 @@
       matches.length > 0
         ? `
         <div class="match-box">
-          <strong>🔎 Tin đối ứng có thể liên quan (Gợi ý minh họa):</strong>
+          <strong>🔎 Tin đối ứng có thể liên quan:</strong>
           ${matches
             .map(
               (m) => `
@@ -859,7 +1225,7 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
             <span class="badge ${item.type === "LOST" ? "badge-lost" : "badge-found"}">${item.type === "LOST" ? "BÁO MẤT (LOST)" : "NHẶT ĐƯỢC (FOUND)"}</span>
             <span class="badge ${st.badgeClass}">${st.label}</span>
-            ${item.isDemo ? `<span class="badge badge-neutral">Dữ liệu mẫu</span>` : ""}
+            ${item.isDemo ? `<span class="badge badge-neutral">Tin mẫu</span>` : ""}
           </div>
           <h2 style="font-size:1.3rem; line-height:1.3;">${escapeHtml(item.title)}</h2>
           <div class="detail-meta-list">
@@ -887,10 +1253,13 @@
 
     openModal("Chi tiết tin đăng", bodyHTML);
 
-    // Wire modal internal events
     const showClaimBtn = document.getElementById("showClaimFormBtn");
     if (showClaimBtn) {
       showClaimBtn.addEventListener("click", () => {
+        if (!state.currentUser) {
+          openAuthModal("login", "Hãy đăng nhập hoặc tạo tài khoản để gửi yêu cầu xác minh món đồ này!");
+          return;
+        }
         document.getElementById("claimForm").classList.remove("hidden");
         document.getElementById("claimTriggerWrap").classList.add("hidden");
       });
@@ -907,24 +1276,24 @@
     const reportSuspiciousBtn = document.getElementById("reportSuspiciousBtn");
     if (reportSuspiciousBtn) {
       reportSuspiciousBtn.addEventListener("click", () => {
-        showToast("Đã ghi nhận báo cáo tin đáng ngờ để quản trị viên xem xét (Demo).", "warn");
+        showToast("Đã ghi nhận báo cáo tin đáng ngờ để quản trị viên xem xét.", "warn");
       });
     }
 
     const claimForm = document.getElementById("claimForm");
     if (claimForm) {
-      claimForm.addEventListener("submit", (e) => {
+      claimForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const answer = document.getElementById("claimAnswer").value.trim();
         const meetingNote = document.getElementById("claimMeeting").value.trim();
-        submitClaim(item, answer, meetingNote);
+        await submitClaim(item, answer, meetingNote);
       });
     }
 
     const markReturnedBtn = document.getElementById("modalMarkReturnedBtn");
     if (markReturnedBtn) {
-      markReturnedBtn.addEventListener("click", () => {
-        updateItemStatus(item.id, "RETURNED");
+      markReturnedBtn.addEventListener("click", async () => {
+        await updateItemStatus(item.id, "RETURNED");
         closeModal();
       });
     }
@@ -939,10 +1308,9 @@
     }
   }
 
-  function submitClaim(item, answer, meetingNote) {
-    const user = getCurrentUser();
+  async function submitClaim(item, answer, meetingNote) {
+    const user = state.currentUser;
     const newClaim = {
-      id: "claim-" + Date.now(),
       itemId: item.id,
       itemTitle: item.title,
       itemOwnerId: item.authorId,
@@ -954,49 +1322,53 @@
       createdAt: Date.now()
     };
 
-    state.claims.unshift(newClaim);
-    item.status = "CLAIM_REQUESTED";
-
-    state.notifications.unshift({
-      id: "notif-" + Date.now(),
+    const notifData = {
       userId: item.authorId,
       text: `${user.name} đã gửi yêu cầu xác minh cho tin “${item.title}”. Hãy vào Tài khoản để đối chiếu!`,
       itemId: item.id,
-      time: "Vừa xong"
-    });
+      time: "Vừa xong",
+      createdAt: Date.now()
+    };
 
-    saveState();
-    renderAll();
+    if (useFirebase) {
+      await db.collection("claims").add(newClaim);
+      await db.collection("items").doc(item.id).update({ status: "CLAIM_REQUESTED" });
+      await db.collection("notifications").add(notifData);
+    } else {
+      state.claims.unshift({ id: "claim-" + Date.now(), ...newClaim });
+      item.status = "CLAIM_REQUESTED";
+      state.notifications.unshift({ id: "notif-" + Date.now(), ...notifData });
+      saveLocalState();
+      renderAll();
+    }
+
     closeModal();
-    showToast("Đã gửi yêu cầu xác minh! Chuyển sang tài khoản chủ bài đăng để duyệt.", "success");
+    showToast("Đã gửi yêu cầu xác minh thành công!", "success");
   }
 
-  function updateItemStatus(itemId, newStatus) {
-    const item = state.items.find((i) => i.id === itemId);
-    if (!item) return;
-    item.status = newStatus;
-    saveState();
-    renderAll();
+  async function updateItemStatus(itemId, newStatus) {
+    if (useFirebase) {
+      await db.collection("items").doc(itemId).update({ status: newStatus });
+    } else {
+      const item = state.items.find((i) => i.id === itemId);
+      if (item) item.status = newStatus;
+      saveLocalState();
+      renderAll();
+    }
     showToast(`Đã cập nhật trạng thái tin sang: ${STATUS_META[newStatus].label}`, "success");
   }
 
   /* ========================
-     Profile View Rendering
+     Profile View
      ======================== */
   function renderProfile() {
-    const user = getCurrentUser();
+    const user = state.currentUser;
+    if (!user) return;
+
     document.getElementById("profileAvatarLg").textContent = user.initials;
     document.getElementById("profileName").textContent = user.name;
-    document.getElementById("profileMeta").textContent = `${user.role} · ${user.faculty}`;
+    document.getElementById("profileMeta").textContent = user.faculty;
     document.getElementById("profileEmail").textContent = user.email;
-
-    document.getElementById("profileSwitchButtons").innerHTML = DEMO_USERS.map(
-      (u) => `
-      <button type="button" class="btn btn-sm ${u.id === user.id ? "btn-primary" : "btn-outline"}" data-switch-user="${u.id}">
-        ${escapeHtml(u.shortName)}
-      </button>
-    `
-    ).join("");
 
     const myPosts = state.items.filter((i) => i.authorId === user.id);
     const incomingClaims = state.claims.filter((c) => c.itemOwnerId === user.id);
@@ -1016,13 +1388,13 @@
 
     if (state.profileTab === "posts") {
       if (myPosts.length === 0) {
-        content.innerHTML = `<div class="form-card" style="text-align:center;"><p>Bạn chưa đăng tin nào dưới tài khoản này.</p><button type="button" class="btn btn-primary btn-sm" style="margin-top:12px;" data-nav="report">Đăng tin đầu tiên</button></div>`;
+        content.innerHTML = `<div class="form-card" style="text-align:center;"><p>Bạn chưa đăng tin nào.</p><button type="button" class="btn btn-primary btn-sm" style="margin-top:12px;" data-nav="report">+ Đăng tin đầu tiên</button></div>`;
       } else {
         content.innerHTML = `<div class="items-grid">${myPosts.map(createItemCardHTML).join("")}</div>`;
       }
     } else if (state.profileTab === "incoming") {
       if (incomingClaims.length === 0) {
-        content.innerHTML = `<div class="form-card"><p style="color:var(--text-secondary);">Chưa có yêu cầu nhận đồ nào gửi tới các tin của bạn. (Mẹo demo: Hãy dùng tài khoản <strong>Minh Anh</strong> gửi xác minh cho tin AirPods Nhà B2, rồi chuyển sang <strong>Quốc Bảo</strong> để duyệt tại đây!)</p></div>`;
+        content.innerHTML = `<div class="form-card"><p style="color:var(--text-secondary);">Chưa có yêu cầu nhận đồ nào gửi tới các tin của bạn.</p></div>`;
       } else {
         content.innerHTML = incomingClaims
           .map((c) => {
@@ -1034,7 +1406,7 @@
                 <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
                   <div>
                     <strong style="font-size:1rem;">${escapeHtml(c.itemTitle)}</strong>
-                    <div style="font-size:0.83rem; color:var(--text-muted);">Người yêu cầu: <strong>${escapeHtml(c.claimantName)}</strong> · Trạng thái yêu cầu: <strong>${c.status}</strong></div>
+                    <div style="font-size:0.83rem; color:var(--text-muted);">Người yêu cầu: <strong>${escapeHtml(c.claimantName)}</strong> · Trạng thái: <strong>${c.status}</strong></div>
                   </div>
                   ${item ? `<span class="badge ${STATUS_META[item.status].badgeClass}">${STATUS_META[item.status].label}</span>` : ""}
                 </div>
@@ -1055,7 +1427,7 @@
                   ${
                     c.status === "PENDING"
                       ? `
-                    <button type="button" class="btn btn-primary btn-sm" data-claim-action="approve" data-claim-id="${c.id}">✅ Chấp nhận xác minh (Kết nối)</button>
+                    <button type="button" class="btn btn-primary btn-sm" data-claim-action="approve" data-claim-id="${c.id}">✅ Chấp nhận xác minh</button>
                     <button type="button" class="btn btn-outline btn-sm" data-claim-action="reject" data-claim-id="${c.id}">Từ chối</button>
                   `
                       : ""
@@ -1112,45 +1484,48 @@
     }
   }
 
-  function handleClaimAction(claimId, action) {
+  async function handleClaimAction(claimId, action) {
     const claim = state.claims.find((c) => c.id === claimId);
     if (!claim) return;
     const item = state.items.find((i) => i.id === claim.itemId);
 
-    if (action === "approve") {
-      claim.status = "APPROVED";
-      if (item) item.status = "MATCHED";
-      state.notifications.unshift({
-        id: "notif-" + Date.now(),
-        userId: claim.claimantId,
-        text: `Yêu cầu xác minh cho “${claim.itemTitle}” đã được chấp nhận! Hai bên có thể hẹn trao trả theo lịch đã đề xuất.`,
-        itemId: claim.itemId,
-        time: "Vừa xong"
-      });
-      showToast("Đã chấp nhận xác minh! Trạng thái chuyển sang Đang kết nối (MATCHED).", "success");
-    } else if (action === "reject") {
-      claim.status = "REJECTED";
-      if (item) item.status = item.type;
-      showToast("Đã từ chối yêu cầu xác minh không khớp.", "warn");
-    } else if (action === "return") {
-      claim.status = "APPROVED";
-      if (item) item.status = "RETURNED";
-      state.notifications.unshift({
-        id: "notif-" + Date.now(),
-        userId: claim.claimantId,
-        text: `Chúc mừng! Tin “${claim.itemTitle}” đã được xác nhận ĐÃ TRAO TRẢ (RETURNED).`,
-        itemId: claim.itemId,
-        time: "Vừa xong"
-      });
-      showToast("Tuyệt vời! Món đồ đã được cập nhật trạng thái ĐÃ TRAO TRẢ (RETURNED).", "success");
+    const newClaimStatus = action === "reject" ? "REJECTED" : "APPROVED";
+    const newItemStatus = action === "approve" ? "MATCHED" : action === "return" ? "RETURNED" : (item ? item.type : "FOUND");
+
+    if (useFirebase) {
+      await db.collection("claims").doc(claimId).update({ status: newClaimStatus });
+      if (item) await db.collection("items").doc(item.id).update({ status: newItemStatus });
+      if (action === "approve" || action === "return") {
+        await db.collection("notifications").add({
+          userId: claim.claimantId,
+          text:
+            action === "approve"
+              ? `Yêu cầu xác minh cho “${claim.itemTitle}” đã được chấp nhận! Hai bên có thể hẹn trao trả.`
+              : `Chúc mừng! Tin “${claim.itemTitle}” đã được cập nhật ĐÃ TRAO TRẢ (RETURNED).`,
+          itemId: claim.itemId,
+          time: "Vừa xong",
+          createdAt: Date.now()
+        });
+      }
+    } else {
+      claim.status = newClaimStatus;
+      if (item) item.status = newItemStatus;
+      saveLocalState();
+      renderAll();
     }
 
-    saveState();
-    renderAll();
+    showToast(
+      action === "approve"
+        ? "Đã chấp nhận xác minh! Trạng thái chuyển sang Đang kết nối (MATCHED)."
+        : action === "return"
+        ? "Đã cập nhật trạng thái ĐÃ TRAO TRẢ (RETURNED)!"
+        : "Đã từ chối yêu cầu xác minh.",
+      action === "reject" ? "warn" : "success"
+    );
   }
 
   /* ========================
-     Feedback & Workshop Forms
+     Feedback & Guide Modal
      ======================== */
   function renderFeedbackList() {
     const wrap = document.getElementById("feedbackListWrap");
@@ -1160,7 +1535,7 @@
       return;
     }
     wrap.innerHTML =
-      `<div style="font-size:0.82rem; font-weight:700; color:var(--text-muted);">Phản hồi bạn vừa gửi trên phiên này:</div>` +
+      `<div style="font-size:0.82rem; font-weight:700; color:var(--text-muted);">Phản hồi gần đây từ sinh viên trải nghiệm:</div>` +
       state.feedbacks
         .map(
           (f) => `
@@ -1169,7 +1544,7 @@
             <strong>${escapeHtml(f.name)}</strong>
             <span class="badge badge-matched">${escapeHtml(f.rating)}</span>
           </div>
-          <div style="font-size:0.8rem; color:var(--primary); margin-bottom:4px;">Đánh giá hữu ích: ${escapeHtml(f.usefulness)}</div>
+          <div style="font-size:0.8rem; color:var(--brand); margin-bottom:4px;">Đánh giá hữu ích: ${escapeHtml(f.usefulness)}</div>
           <p style="color:var(--text-secondary);">${escapeHtml(f.comment)}</p>
         </div>
       `
@@ -1177,43 +1552,22 @@
         .join("");
   }
 
-  /* ========================
-     Demo Guide Modal
-     ======================== */
   function openDemoGuideModal() {
     openModal(
-      "Kịch bản Demo Thuyết trình (6 bước – 60 giây)",
+      "Hướng dẫn sử dụng & Trải nghiệm BACK2U",
       `
-      <p style="color:var(--text-secondary); font-size:0.92rem; margin-bottom:14px;">
-        Dưới đây là luồng demo xuyên suốt gợi ý trong tài liệu Nhóm 122 (tình huống làm mất và tìm lại AirPods Pro tại Nhà B2):
-      </p>
       <ol style="padding-left:20px; display:flex; flex-direction:column; gap:10px; font-size:0.9rem; color:var(--text-main);">
-        <li><strong>Tra cứu nhanh:</strong> Ở tài khoản <em>Nguyễn Minh Anh</em> (người mất), nhập <code>AirPods</code> vào thanh tìm kiếm trang chủ hoặc trang <strong>Tìm đồ</strong>, lọc khu vực <em>Nhà B2</em>.</li>
-        <li><strong>Xem bản đồ khu vực:</strong> Chuyển sang tab <strong>Bản đồ</strong> để trình bày cách ghim marker Lost/Found theo tòa nhà mà không lộ GPS cá nhân.</li>
-        <li><strong>Mở chi tiết &amp; Potential Match:</strong> Bấm vào tin <em>Found – Tai nghe AirPods Pro</em> của Quốc Bảo tại Nhà B2.</li>
-        <li><strong>Gửi xác minh (Claim &amp; Verify):</strong> Bấm <em>“Tôi nghĩ đây là đồ của mình”</em> và nhập đặc điểm bí mật: <code>Có sticker con mèo nhỏ trong nắp hộp, trầy nhẹ góc trái</code>.</li>
-        <li><strong>Đổi vai sang người nhặt đồ:</strong> Trên thanh đen trên cùng, đổi tài khoản sang <strong>Trần Quốc Bảo</strong> → bấm vào <strong>Tài khoản</strong> → tab <em>Yêu cầu nhận đồ gửi tới tôi</em>.</li>
-        <li><strong>Đối chiếu &amp; Hoàn tất:</strong> So sánh câu trả lời với đặc điểm bí mật → bấm <em>Chấp nhận xác minh</em> → bấm <em>Xác nhận đã trao trả (RETURNED)</em>.</li>
+        <li><strong>Tạo tài khoản:</strong> Bấm nút <em>Đăng nhập / Đăng ký</em> ở góc trên bên phải để tạo tài khoản mới bằng Email &amp; Mật khẩu.</li>
+        <li><strong>Đăng tin Lost / Found:</strong> Vào mục <strong>Đăng tin</strong>, chọn loại tin, khu vực trên sơ đồ ULIS và điền <em>Đặc điểm bí mật</em> (sẽ bị ẩn khỏi bài công khai).</li>
+        <li><strong>Tìm đồ &amp; Bản đồ:</strong> Tra cứu theo từ khóa hoặc bấm trực tiếp vào các tòa nhà (B2, Sunwah, Khu C, A1–A3, Căng tin...) trên bản đồ ngang ULIS.</li>
+        <li><strong>Xác minh &amp; Trao trả:</strong> Người khác mở tin, bấm <em>“Tôi nghĩ đây là đồ của mình”</em> và nhập đặc điểm bí mật → Chủ bài đăng vào <strong>Tài khoản</strong> để duyệt và chuyển trạng thái sang <strong>RETURNED</strong>.</li>
       </ol>
-      <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary btn-sm" id="guideJumpAirpods">Mở ngay tin AirPods Nhà B2</button>
-        <button type="button" class="btn btn-outline btn-sm" id="guideResetBtn">Đặt lại dữ liệu về ban đầu</button>
-      </div>
       `
     );
-
-    document.getElementById("guideJumpAirpods").addEventListener("click", () => {
-      closeModal();
-      openItemDetail("item-101");
-    });
-    document.getElementById("guideResetBtn").addEventListener("click", () => {
-      closeModal();
-      resetDemoData();
-    });
   }
 
   /* ========================
-     Master Render & Event Bindings
+     Master Render & Events
      ======================== */
   function renderAll() {
     renderUserUI();
@@ -1226,7 +1580,6 @@
   }
 
   function bindEvents() {
-    // Global click delegation
     document.addEventListener("click", (e) => {
       const navTarget = e.target.closest("[data-nav]");
       if (navTarget) {
@@ -1256,22 +1609,9 @@
 
       const mapAreaEl = e.target.closest("[data-map-area]");
       if (mapAreaEl) {
-        const areaId = mapAreaEl.getAttribute("data-map-area");
-        state.selectedMapAreaId = areaId;
-        if (state.currentView !== "map") {
-          switchView("map");
-        } else {
-          renderFullMap();
-        }
-        return;
-      }
-
-      const switchUserBtn = e.target.closest("[data-switch-user]");
-      if (switchUserBtn) {
-        state.currentUserId = switchUserBtn.getAttribute("data-switch-user");
-        saveState();
-        renderAll();
-        showToast(`Đã chuyển sang tài khoản: ${getCurrentUser().name}`, "info");
+        state.selectedMapAreaId = mapAreaEl.getAttribute("data-map-area");
+        if (state.currentView !== "map") switchView("map");
+        else renderFullMap();
         return;
       }
 
@@ -1292,42 +1632,26 @@
       }
     });
 
-    // Demo bar controls
-    document.getElementById("demoUserSelect").addEventListener("change", (e) => {
-      state.currentUserId = e.target.value;
-      saveState();
-      renderAll();
-      showToast(`Đang dùng vai trò: ${getCurrentUser().name}`, "info");
-    });
-
-    document.getElementById("resetDemoBtn").addEventListener("click", resetDemoData);
+    document.getElementById("headerLoginBtn").addEventListener("click", () => openAuthModal("login"));
+    document.getElementById("logoutBtn").addEventListener("click", handleLogout);
     document.getElementById("openDemoGuideBtn").addEventListener("click", openDemoGuideModal);
     document.getElementById("homeOpenGuideBtn").addEventListener("click", openDemoGuideModal);
+    document.getElementById("seedDataBtn").addEventListener("click", seedSampleData);
 
-    // Mobile hamburger
     document.getElementById("hamburgerBtn").addEventListener("click", () => {
       document.getElementById("mobileMenu").classList.toggle("open");
     });
 
-    // Hero CTAs & Search
-    document.getElementById("heroLostBtn").addEventListener("click", () => {
-      switchView("report", { reportType: "LOST" });
-    });
-    document.getElementById("heroFoundBtn").addEventListener("click", () => {
-      switchView("report", { reportType: "FOUND" });
-    });
-    document.getElementById("emptyToReportBtn").addEventListener("click", () => {
-      switchView("report", { reportType: "LOST" });
-    });
+    document.getElementById("heroLostBtn").addEventListener("click", () => switchView("report", { reportType: "LOST" }));
+    document.getElementById("heroFoundBtn").addEventListener("click", () => switchView("report", { reportType: "FOUND" }));
+    document.getElementById("emptyToReportBtn").addEventListener("click", () => switchView("report", { reportType: "LOST" }));
 
     document.getElementById("heroSearchForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const kw = document.getElementById("heroSearchInput").value.trim();
-      document.getElementById("filterKeyword").value = kw;
+      document.getElementById("filterKeyword").value = document.getElementById("heroSearchInput").value.trim();
       switchView("find");
     });
 
-    // Find filters
     ["filterKeyword", "filterType", "filterCategory", "filterArea", "filterStatus", "filterTime"].forEach((id) => {
       document.getElementById(id).addEventListener("input", renderFindList);
       document.getElementById(id).addEventListener("change", renderFindList);
@@ -1343,7 +1667,6 @@
       renderFindList();
     });
 
-    // Map filters & Optional Near Me
     document.querySelectorAll("[data-map-type]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-map-type]").forEach((b) => b.classList.remove("active"));
@@ -1368,21 +1691,17 @@
         showToast("Trình duyệt không hỗ trợ định vị. Bạn hãy chọn trực tiếp khu vực trên sơ đồ ULIS.", "info");
         return;
       }
-      showToast("Đang kiểm tra khu vực gần nhất (không lưu hay công khai tọa độ chính xác)...", "info");
       navigator.geolocation.getCurrentPosition(
         () => {
           state.selectedMapAreaId = "nha-b2";
           renderFullMap();
-          showToast("Đã gợi ý khu vực trung tâm Nhà B2 trên sơ đồ ULIS (chế độ bảo vệ quyền riêng tư).", "success");
+          showToast("Đã gợi ý khu vực Nhà B2 trên sơ đồ ULIS (không lưu tọa độ chính xác).", "success");
         },
-        () => {
-          showToast("Bạn chưa cấp quyền vị trí — không sao cả! Hãy bấm chọn khu vực thủ công trên bản đồ.", "info");
-        },
+        () => showToast("Bạn chưa cấp quyền vị trí — hãy bấm chọn tòa nhà thủ công trên bản đồ.", "info"),
         { timeout: 5000 }
       );
     });
 
-    // Report type switcher & image preview
     document.getElementById("chooseLostCard").addEventListener("click", () => setReportType("LOST"));
     document.getElementById("chooseFoundCard").addEventListener("click", () => setReportType("FOUND"));
     document.getElementById("reportForm").addEventListener("submit", handleReportSubmit);
@@ -1391,7 +1710,7 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
-    document.getElementById("repImage").addEventListener("change", (e) => {
+    document.getElementById("repImage").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       const preview = document.getElementById("repImagePreview");
       if (!file) {
@@ -1399,53 +1718,59 @@
         preview.classList.add("hidden");
         return;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.uploadedImageData = reader.result;
-        preview.src = reader.result;
+      try {
+        const compressed = await compressImage(file, 640, 0.72);
+        state.uploadedImageData = compressed;
+        preview.src = compressed;
         preview.classList.remove("hidden");
-      };
-      reader.readAsDataURL(file);
+      } catch (err) {
+        showToast("Không thể đọc file ảnh này.", "warn");
+      }
     });
 
-    // Workshop form
-    document.getElementById("workshopForm").addEventListener("submit", (e) => {
+    document.getElementById("workshopForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const entry = {
         name: document.getElementById("wsName").value.trim(),
         email: document.getElementById("wsEmail").value.trim(),
         activity: document.getElementById("wsActivity").value,
         note: document.getElementById("wsNote").value.trim(),
-        createdAt: new Date().toLocaleString("vi-VN")
+        createdAt: Date.now()
       };
-      state.workshops.unshift(entry);
-      saveState();
-
+      if (useFirebase) {
+        await db.collection("workshops").add(entry);
+      } else {
+        state.workshops.unshift(entry);
+        saveLocalState();
+      }
       const msgBox = document.getElementById("workshopSuccessMsg");
       document.getElementById("workshopSuccessText").innerHTML =
-        `<strong>Đăng ký thành công!</strong> Cảm ơn <strong>${escapeHtml(entry.name)}</strong> đã đăng ký <em>${escapeHtml(entry.activity)}</em>. Nhóm 122 sẽ gửi thông tin chi tiết tới <strong>${escapeHtml(entry.email)}</strong>.`;
+        `<strong>Đăng ký thành công!</strong> Cảm ơn <strong>${escapeHtml(entry.name)}</strong> đã đăng ký <em>${escapeHtml(entry.activity)}</em>.`;
       msgBox.classList.remove("hidden");
       e.target.reset();
       showToast("Đã ghi nhận đăng ký hoạt động BACK2U!", "success");
     });
 
-    // Feedback form
-    document.getElementById("feedbackForm").addEventListener("submit", (e) => {
+    document.getElementById("feedbackForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const fb = {
-        name: document.getElementById("fbName").value.trim() || "Sinh viên ULIS (Ẩn danh)",
+        name: document.getElementById("fbName").value.trim() || (state.currentUser ? state.currentUser.name : "Sinh viên ULIS"),
         rating: document.getElementById("fbRating").value,
         usefulness: document.getElementById("fbUsefulness").value,
-        comment: document.getElementById("fbComment").value.trim()
+        comment: document.getElementById("fbComment").value.trim(),
+        createdAt: Date.now()
       };
-      state.feedbacks.unshift(fb);
-      saveState();
-      renderFeedbackList();
+      if (useFirebase) {
+        await db.collection("feedbacks").add(fb);
+      } else {
+        state.feedbacks.unshift(fb);
+        saveLocalState();
+        renderFeedbackList();
+      }
       e.target.reset();
-      showToast("Cảm ơn bạn đã gửi phản hồi trải nghiệm cho BACK2U!", "success");
+      showToast("Cảm ơn bạn đã gửi phản hồi cho BACK2U!", "success");
     });
 
-    // Modal close handlers
     document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
     document.getElementById("appModal").addEventListener("click", (e) => {
       if (e.target.id === "appModal") closeModal();
@@ -1455,12 +1780,10 @@
     });
   }
 
-  // Boot app
   document.addEventListener("DOMContentLoaded", () => {
-    loadState();
     populateSelectOptions();
     document.getElementById("repDate").value = getDaysAgoISO(0);
     bindEvents();
-    renderAll();
+    initBackend();
   });
 })();
