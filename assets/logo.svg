@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" width="220" height="56" fill="none">
+  <rect x="2" y="4" width="48" height="48" rx="14" fill="#2563EB"/>
+  <path d="M26 14C19.9249 14 15 18.9249 15 25C15 32.5 26 42 26 42C26 42 37 32.5 37 25C37 18.9249 32.0751 14 26 14Z" fill="#FFFFFF" fill-opacity="0.22"/>
+  <path d="M26 16C21.0294 16 17 20.0294 17 25C17 31.1 26 39.2 26 39.2C26 39.2 35 31.1 35 25C35 20.0294 30.9706 16 26 16Z" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M22.5 25L25 27.5L30 22.5" stroke="#93C5FD" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="62" y="34" font-family="'Be Vietnam Pro', Arial, Helvetica, sans-serif" font-weight="800" font-size="26" letter-spacing="-0.5" fill="#0F172A">BACK<tspan fill="#2563EB">2U</tspan></text>
+  <text x="63" y="48" font-family="'Be Vietnam Pro', Arial, Helvetica, sans-serif" font-weight="600" font-size="10" letter-spacing="0.8" fill="#64748B">ULIS LOST &amp; FOUND</text>
+</svg>
