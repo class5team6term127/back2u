@@ -7,7 +7,7 @@
 
 ## 1. Cấu trúc thư mục
 ```text
-back2u-ulis/
+back2u-ulis-v2/
 ├── index.html       # Giao diện chính (Home Landing Page + Tìm đồ + Bản đồ + Đăng tin + Tài khoản + Về dự án)
 ├── style.css        # Thiết kế responsive cho cả điện thoại và máy tính
 ├── data.js          # Dữ liệu mẫu (10 tin Lost/Found tại ULIS + 3 tài khoản demo)
@@ -21,14 +21,14 @@ back2u-ulis/
 
 ## 2. Cách đưa website lên GitHub Pages (chỉ mất 2 phút)
 
-1. Giải nén file `BACK2U_ULIS_Website.zip`.
+1. Giải nén file `BACK2U_ULIS_Website-v2.zip`.
 2. Truy cập [github.com](https://github.com), tạo một **Repository mới** (ví dụ đặt tên `back2u-ulis`), chọn chế độ **Public**.
-3. Chọn **Add file → Upload files**, sau đó kéo thả **toàn bộ các file và thư mục `assets` bên trong thư mục `back2u-ulis/`** lên repository (đảm bảo `index.html` nằm ngay ở thư mục gốc của repo).
+3. Chọn **Add file → Upload files**, sau đó kéo thả **toàn bộ các file và thư mục `assets` bên trong thư mục `back2u-ulis-v2/`** lên repository (đảm bảo `index.html` nằm ngay ở thư mục gốc của repo).
 4. Bấm **Commit changes**.
 5. Vào tab **Settings** của repository → chọn mục **Pages** ở thanh bên trái.
 6. Ở mục **Branch**, chọn `main` (hoặc `master`) và thư mục `/ (root)` → bấm **Save**.
 7. Chờ khoảng 1–2 phút, GitHub sẽ cấp đường dẫn trang web dạng:  
-   `https://<ten-github-cua-ban>.github.io/back2u-ulis/`
+   `https://<ten-github-cua-ban>.github.io/back2u-ulis-v2/`
 
 ---
 

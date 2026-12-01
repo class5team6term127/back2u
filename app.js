@@ -304,8 +304,8 @@
   function buildCampusMapSVG(itemsToPlot, isPreview = false) {
     const zonesSVG = ULIS_AREAS.map((area) => {
       const isSelected = !isPreview && state.selectedMapAreaId === area.id;
-      const fill = isSelected ? "#DBEAFE" : "#FFFFFF";
-      const stroke = isSelected ? "#2563EB" : "#CBD5E1";
+      const fill = isSelected ? "#DCE6FA" : "#FFFFFF";
+      const stroke = isSelected ? "#223C77" : "#CBD5E1";
       const strokeW = isSelected ? 2.6 : 1.5;
 
       return `
@@ -345,10 +345,10 @@
       <svg viewBox="0 0 800 470" class="campus-svg" role="img" aria-label="Sơ đồ khuôn viên Đại học Ngoại ngữ ULIS">
         <defs>
           <pattern id="gridPattern" width="32" height="32" patternUnits="userSpaceOnUse">
-            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#E0F2FE" stroke-width="1"/>
+            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#E5ECF8" stroke-width="1"/>
           </pattern>
         </defs>
-        <rect width="800" height="470" fill="#F0F9FF"/>
+        <rect width="800" height="470" fill="#F4F7FC"/>
         <rect width="800" height="470" fill="url(#gridPattern)"/>
 
         <!-- Đường nội bộ & cây xanh minh họa -->
@@ -357,7 +357,7 @@
         <rect x="60" y="438" width="680" height="22" rx="6" fill="#CBD5E1"/>
         <text x="400" y="453" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">ĐƯỜNG PHẠM VĂN ĐỒNG – CỔNG CHÍNH ULIS (ĐHQGHN)</text>
 
-        <text x="26" y="34" font-size="13" font-weight="800" fill="#1E3A8A">SƠ ĐỒ KHUÔN VIÊN ULIS (MÔ PHỎNG KHU VỰC)</text>
+        <text x="26" y="34" font-size="13" font-weight="800" fill="#223C77">SƠ ĐỒ KHUÔN VIÊN ULIS (MÔ PHỎNG KHU VỰC)</text>
         <text x="26" y="51" font-size="10.5" fill="#64748B">Bấm vào tòa nhà để lọc tin hoặc bấm điểm ghim (L = Lost, F = Found) để xem chi tiết</text>
 
         ${zonesSVG}
