@@ -302,21 +302,8 @@
   }
 
   function buildCampusMapSVG(itemsToPlot, isPreview = false) {
-    const zonesSVG = ULIS_AREAS.map((area) => {
-      const isSelected = !isPreview && state.selectedMapAreaId === area.id;
-      const fill = isSelected ? "#DCE6FA" : "#FFFFFF";
-      const stroke = isSelected ? "#223C77" : "#CBD5E1";
-      const strokeW = isSelected ? 2.6 : 1.5;
+    const sel = (id) => (!isPreview && state.selectedMapAreaId === id ? "selected" : "");
 
-      return `
-        <g class="map-zone" data-map-area="${area.id}">
-          <rect x="${area.x - 62}" y="${area.y - 28}" width="124" height="56" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />
-          <text x="${area.x}" y="${area.y + 4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">${escapeHtml(area.name.split("(")[0].trim())}</text>
-        </g>
-      `;
-    }).join("");
-
-    // Group items by area to offset multiple markers nicely
     const countByArea = {};
     const pinsSVG = itemsToPlot
       .map((item) => {
@@ -325,8 +312,8 @@
         const idx = countByArea[area.id] || 0;
         countByArea[area.id] = idx + 1;
 
-        const offsetX = (idx % 3 - 1) * 20;
-        const offsetY = -30 - Math.floor(idx / 3) * 18;
+        const offsetX = (idx % 3 - (idx === 0 ? 0 : 0.5)) * 22;
+        const offsetY = -16 - Math.floor(idx / 3) * 20;
         const cx = area.x + offsetX;
         const cy = area.y + offsetY;
         const color = getPinColor(item);
@@ -334,33 +321,206 @@
         return `
           <g class="map-pin-group" data-open-item="${item.id}">
             <title>${escapeHtml(item.type)}: ${escapeHtml(item.title)} (${escapeHtml(item.areaName)})</title>
-            <circle cx="${cx}" cy="${cy}" r="10" fill="${color}" stroke="#FFFFFF" stroke-width="2.5" />
-            <text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="9" font-weight="800" fill="#FFFFFF">${item.type === "LOST" ? "L" : "F"}</text>
+            <circle cx="${cx}" cy="${cy}" r="11" fill="${color}" stroke="#FFFFFF" stroke-width="2.5" />
+            <text x="${cx}" y="${cy + 3.8}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">${item.type === "LOST" ? "L" : "F"}</text>
           </g>
         `;
       })
       .join("");
 
     return `
-      <svg viewBox="0 0 800 470" class="campus-svg" role="img" aria-label="Sơ đồ khuôn viên Đại học Ngoại ngữ ULIS">
+      <svg viewBox="0 0 1000 560" class="campus-svg" role="img" aria-label="Sơ đồ khuôn viên Đại học Ngoại ngữ ULIS (xoay ngang)">
         <defs>
-          <pattern id="gridPattern" width="32" height="32" patternUnits="userSpaceOnUse">
-            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#E5ECF8" stroke-width="1"/>
+          <pattern id="ulisGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+            <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#E6EEF9" stroke-width="1"/>
           </pattern>
         </defs>
-        <rect width="800" height="470" fill="#F4F7FC"/>
-        <rect width="800" height="470" fill="url(#gridPattern)"/>
 
-        <!-- Đường nội bộ & cây xanh minh họa -->
-        <path d="M 80 190 H 720 M 80 330 H 720 M 305 60 V 430 M 540 60 V 430" stroke="#E2E8F0" stroke-width="14" stroke-linecap="round"/>
-        <path d="M 80 190 H 720 M 80 330 H 720 M 305 60 V 430 M 540 60 V 430" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
-        <rect x="60" y="438" width="680" height="22" rx="6" fill="#CBD5E1"/>
-        <text x="400" y="453" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">ĐƯỜNG PHẠM VĂN ĐỒNG – CỔNG CHÍNH ULIS (ĐHQGHN)</text>
+        <!-- Base Campus Ground -->
+        <rect width="1000" height="560" fill="#F8FAFE"/>
+        <rect width="1000" height="560" fill="url(#ulisGrid)"/>
 
-        <text x="26" y="34" font-size="13" font-weight="800" fill="#223C77">SƠ ĐỒ KHUÔN VIÊN ULIS (MÔ PHỎNG KHU VỰC)</text>
-        <text x="26" y="51" font-size="10.5" fill="#64748B">Bấm vào tòa nhà để lọc tin hoặc bấm điểm ghim (L = Lost, F = Found) để xem chi tiết</text>
+        <!-- ================= THREE PERIMETER ROADS ================= -->
+        <!-- Left: Đường Trần Quốc Hoàn -->
+        <rect x="0" y="0" width="46" height="560" fill="#DCE6FA"/>
+        <line x1="46" y1="0" x2="46" y2="516" stroke="#223C77" stroke-width="2"/>
+        <text x="23" y="265" text-anchor="middle" font-size="13" font-weight="900" fill="#223C77" letter-spacing="1.2" transform="rotate(-90 23 265)">ĐƯỜNG TRẦN QUỐC HOÀN</text>
 
-        ${zonesSVG}
+        <!-- Right: Đường Xuân Thủy -->
+        <rect x="954" y="0" width="46" height="560" fill="#DCE6FA"/>
+        <line x1="954" y1="0" x2="954" y2="516" stroke="#223C77" stroke-width="2"/>
+        <text x="977" y="265" text-anchor="middle" font-size="13" font-weight="900" fill="#223C77" letter-spacing="1.2" transform="rotate(90 977 265)">ĐƯỜNG XUÂN THỦY</text>
+
+        <!-- Bottom: Đường Phạm Văn Đồng -->
+        <rect x="0" y="516" width="1000" height="44" fill="#DCE6FA"/>
+        <line x1="46" y1="516" x2="954" y2="516" stroke="#223C77" stroke-width="2"/>
+        <text x="500" y="543" text-anchor="middle" font-size="13.5" font-weight="900" fill="#223C77" letter-spacing="1.4">ĐƯỜNG PHẠM VĂN ĐỒNG</text>
+
+        <!-- Internal Campus Walkways -->
+        <rect x="52" y="194" width="746" height="24" rx="4" fill="#EDF2FB"/>
+        <rect x="308" y="218" width="28" height="294" rx="4" fill="#EDF2FB"/>
+        <rect x="774" y="24" width="22" height="488" rx="4" fill="#EDF2FB"/>
+
+        <!-- Campus Outer Enclosure Lines -->
+        <path d="M 60 508 L 288 508 M 356 508 L 946 508" stroke="#64759B" stroke-width="1.8" fill="none"/>
+        <path d="M 60 192 L 306 192 L 306 508" stroke="#64759B" stroke-width="1.5" fill="none"/>
+        <path d="M 338 508 L 338 224 L 610 224 L 656 266 L 656 508" stroke="#64759B" stroke-width="1.5" fill="none"/>
+
+        <!-- GATES -->
+        <rect x="54" y="184" width="58" height="36" rx="6" fill="#FFFFFF" stroke="#223C77" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="83" y="200" text-anchor="middle" font-size="9" font-weight="800" fill="#223C77">Khu</text>
+        <text x="83" y="212" text-anchor="middle" font-size="9" font-weight="800" fill="#223C77">cổng sắt</text>
+
+        <rect x="292" y="492" width="60" height="22" rx="6" fill="#223C77"/>
+        <text x="322" y="506" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">CỔNG PVĐ</text>
+
+        <rect x="900" y="316" width="50" height="28" rx="6" fill="#223C77"/>
+        <text x="925" y="333" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">CỔNG</text>
+
+        <!-- ================= TOP-LEFT ZONE: NHÀ ĂN SV, THPT CNN, A5, A1 ================= -->
+        <g class="map-zone ${sel("thpt-cnn")}" data-map-area="thpt-cnn">
+          <rect x="116" y="24" width="32" height="156" rx="6" fill="#FFFFFF" stroke="#223C77" stroke-width="1.6"/>
+          <text x="132" y="102" text-anchor="middle" font-size="10.5" font-weight="800" fill="#223C77" transform="rotate(-90 132 102)">Nhà ăn SV</text>
+          <rect x="154" y="24" width="56" height="156" rx="8" fill="#0D9488" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="182" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF" transform="rotate(-90 182 102)">THPT CNN</text>
+        </g>
+
+        <g class="map-zone ${sel("nha-a5")}" data-map-area="nha-a5">
+          <rect x="220" y="68" width="32" height="106" rx="6" fill="#FFFFFF" stroke="#223C77" stroke-width="1.6"/>
+          <text x="236" y="125" text-anchor="middle" font-size="11.5" font-weight="800" fill="#223C77">A5</text>
+        </g>
+
+        <g class="map-zone ${sel("nha-a1")}" data-map-area="nha-a1">
+          <rect x="222" y="24" width="76" height="36" rx="7" fill="#0D9488" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="260" y="47" text-anchor="middle" font-size="13" font-weight="900" fill="#FFFFFF">A1</text>
+        </g>
+
+        <!-- ================= TOP-MIDDLE ZONE: A2, A3, ĐH SPHN ================= -->
+        <g class="map-zone ${sel("nha-a2")}" data-map-area="nha-a2">
+          <polygon points="314,24 388,24 388,128 362,128 362,62 314,62" fill="#0D9488" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="352" y="47" text-anchor="middle" font-size="12.5" font-weight="900" fill="#FFFFFF">A2</text>
+          <text x="375" y="100" text-anchor="middle" font-size="11" font-weight="900" fill="#FFFFFF">A2</text>
+        </g>
+
+        <g class="map-zone ${sel("nha-a3")}" data-map-area="nha-a3">
+          <rect x="394" y="134" width="66" height="38" rx="7" fill="#0D9488" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="427" y="158" text-anchor="middle" font-size="13" font-weight="900" fill="#FFFFFF">A3</text>
+          <rect x="468" y="134" width="32" height="38" rx="6" fill="#FFFFFF" stroke="#64759B" stroke-width="1.3"/>
+          <text x="484" y="158" text-anchor="middle" font-size="13">🍴</text>
+        </g>
+
+        <!-- ĐH SPHN (Neighbor landmark) -->
+        <g>
+          <rect x="404" y="24" width="166" height="94" rx="10" fill="#EEF3FC" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 3"/>
+          <text x="487" y="68" text-anchor="middle" font-size="14" font-weight="900" fill="#475569">ĐH SPHN</text>
+          <text x="487" y="86" text-anchor="middle" font-size="9.5" fill="#64759B">(Khu vực lân cận)</text>
+        </g>
+
+        <!-- ================= BOTTOM-LEFT ZONE: KTX, NHÀ THỂ CHẤT, SÂN BÓNG ================= -->
+        <g class="map-zone ${sel("ktx")}" data-map-area="ktx">
+          <rect x="118" y="232" width="56" height="174" rx="8" fill="#FFFFFF" stroke="#223C77" stroke-width="1.8"/>
+          <text x="146" y="320" text-anchor="middle" font-size="12" font-weight="800" fill="#223C77" transform="rotate(-90 146 320)">Ký túc xá</text>
+        </g>
+
+        <rect x="118" y="416" width="56" height="72" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>
+
+        <g class="map-zone ${sel("nha-the-chat")}" data-map-area="nha-the-chat">
+          <rect x="184" y="416" width="96" height="72" rx="8" fill="#FFFFFF" stroke="#223C77" stroke-width="1.8"/>
+          <text x="232" y="448" text-anchor="middle" font-size="11.5" font-weight="800" fill="#223C77">Nhà thể</text>
+          <text x="232" y="464" text-anchor="middle" font-size="11.5" font-weight="800" fill="#223C77">chất</text>
+
+          <rect x="184" y="232" width="96" height="82" rx="6" fill="#4ADE80" fill-opacity="0.35" stroke="#16A34A" stroke-width="1.5"/>
+          <line x1="232" y1="232" x2="232" y2="314" stroke="#16A34A" stroke-width="1"/>
+          <circle cx="232" cy="273" r="11" fill="none" stroke="#16A34A" stroke-width="1"/>
+
+          <rect x="184" y="322" width="96" height="82" rx="6" fill="#4ADE80" fill-opacity="0.35" stroke="#16A34A" stroke-width="1.5"/>
+          <line x1="232" y1="322" x2="232" y2="404" stroke="#16A34A" stroke-width="1"/>
+          <circle cx="232" cy="363" r="11" fill="none" stroke="#16A34A" stroke-width="1"/>
+          <text x="232" y="320" text-anchor="middle" font-size="9.5" font-weight="800" fill="#15803D">Sân bóng</text>
+        </g>
+
+        <!-- ================= MIDDLE-BOTTOM ZONE: A6, KHU C (C1-C5), HT VĐL, B3 ================= -->
+        <g class="map-zone ${sel("nha-a6")}" data-map-area="nha-a6">
+          <rect x="366" y="378" width="24" height="106" rx="5" fill="#FFFFFF" stroke="#223C77" stroke-width="1.5"/>
+          <text x="378" y="435" text-anchor="middle" font-size="10.5" font-weight="800" fill="#223C77">A6</text>
+        </g>
+
+        <g class="map-zone ${sel("khu-c")}" data-map-area="khu-c">
+          <rect x="400" y="392" width="28" height="96" rx="5" fill="#FFFFFF" stroke="#223C77" stroke-width="1.6"/>
+          <text x="414" y="444" text-anchor="middle" font-size="11" font-weight="800" fill="#223C77">C1</text>
+
+          <rect x="400" y="316" width="32" height="46" rx="5" fill="#FFFFFF" stroke="#223C77" stroke-width="1.6"/>
+          <text x="416" y="343" text-anchor="middle" font-size="11" font-weight="800" fill="#223C77">C5</text>
+
+          <rect x="444" y="356" width="90" height="48" rx="7" fill="#0D9488" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="489" y="385" text-anchor="middle" font-size="13.5" font-weight="900" fill="#FFFFFF">C3</text>
+
+          <rect x="544" y="422" width="30" height="66" rx="5" fill="#FFFFFF" stroke="#223C77" stroke-width="1.6"/>
+          <text x="559" y="459" text-anchor="middle" font-size="11" font-weight="800" fill="#223C77">C2</text>
+
+          <rect x="544" y="316" width="32" height="46" rx="5" fill="#FFFFFF" stroke="#223C77" stroke-width="1.6"/>
+          <text x="560" y="343" text-anchor="middle" font-size="11" font-weight="800" fill="#223C77">C4</text>
+        </g>
+
+        <g class="map-zone ${sel("ht-vdl")}" data-map-area="ht-vdl">
+          <rect x="444" y="448" width="84" height="42" rx="7" fill="#0D9488" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="486" y="473" text-anchor="middle" font-size="11.5" font-weight="900" fill="#FFFFFF">HT VĐL</text>
+        </g>
+
+        <g class="map-zone ${sel("nha-b3")}" data-map-area="nha-b3">
+          <rect x="602" y="300" width="30" height="126" rx="6" fill="#0D9488" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="617" y="366" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">B3</text>
+        </g>
+        <rect x="602" y="434" width="30" height="58" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>
+
+        <!-- ================= LOWER-RIGHT / CENTER ZONE: CĂNG TIN & KHU MỞ RỘNG ================= -->
+        <g class="map-zone ${sel("cang-tin")}" data-map-area="cang-tin">
+          <rect x="668" y="286" width="68" height="156" rx="10" fill="#FFFFFF" stroke="#223C77" stroke-width="1.8"/>
+          <text x="702" y="352" text-anchor="middle" font-size="22">🍽️</text>
+          <text x="702" y="378" text-anchor="middle" font-size="10.5" font-weight="800" fill="#223C77">Căng tin</text>
+          <text x="702" y="392" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64759B">trung tâm</text>
+        </g>
+
+        <polygon points="632,24 756,24 756,204 662,204 632,174" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/>
+        <rect x="688" y="204" width="16" height="82" fill="#223C77" fill-opacity="0.25"/>
+        <rect x="646" y="452" width="34" height="44" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>
+        <rect x="688" y="452" width="54" height="44" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>
+
+        <!-- ================= RIGHT ZONE (NEAR XUÂN THỦY): B2, SUNWAH, VNU, HT NVĐ ================= -->
+        <g class="map-zone ${sel("nha-b2")}" data-map-area="nha-b2">
+          <polygon points="806,24 850,24 850,180 912,180 912,216 850,216 850,298 806,298" fill="#0D9488" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="828" y="155" text-anchor="middle" font-size="14" font-weight="900" fill="#FFFFFF">B2</text>
+          <text x="880" y="203" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">B2</text>
+        </g>
+
+        <g class="map-zone ${sel("sunwah")}" data-map-area="sunwah">
+          <rect x="858" y="232" width="54" height="72" rx="8" fill="#0D9488" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="885" y="264" text-anchor="middle" font-size="11.5" font-weight="900" fill="#FFFFFF">Sun</text>
+          <text x="885" y="280" text-anchor="middle" font-size="11.5" font-weight="900" fill="#FFFFFF">wah</text>
+        </g>
+
+        <g class="map-zone ${sel("ht-nvd")}" data-map-area="ht-nvd">
+          <rect x="752" y="446" width="44" height="52" rx="6" fill="#FFFFFF" stroke="#223C77" stroke-width="1.6"/>
+          <text x="774" y="476" text-anchor="middle" font-size="11" font-weight="900" fill="#223C77">VNU</text>
+          <rect x="802" y="446" width="110" height="52" rx="8" fill="#0D9488" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="857" y="476" text-anchor="middle" font-size="12.5" font-weight="900" fill="#FFFFFF">HT NVĐ</text>
+        </g>
+
+        <!-- Decorative Campus Trees -->
+        <g opacity="0.72">
+          <circle cx="332" cy="116" r="14" fill="#86EFAC" stroke="#22C55E" stroke-width="1.2"/>
+          <circle cx="430" cy="264" r="16" fill="#86EFAC" stroke="#22C55E" stroke-width="1.2"/>
+          <circle cx="566" cy="274" r="14" fill="#86EFAC" stroke="#22C55E" stroke-width="1.2"/>
+          <circle cx="888" cy="124" r="14" fill="#86EFAC" stroke="#22C55E" stroke-width="1.2"/>
+          <circle cx="888" cy="60" r="14" fill="#86EFAC" stroke="#22C55E" stroke-width="1.2"/>
+          <circle cx="880" cy="396" r="15" fill="#86EFAC" stroke="#22C55E" stroke-width="1.2"/>
+        </g>
+
+        <!-- Campus Label Badge -->
+        <rect x="58" y="20" width="52" height="24" rx="12" fill="#223C77"/>
+        <text x="84" y="36" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">ULIS</text>
+
+        <!-- Dynamic Lost / Found Pins -->
         ${pinsSVG}
       </svg>
     `;
@@ -659,7 +819,7 @@
           </div>
           <div class="form-field">
             <label for="claimMeeting">Đề xuất địa điểm gặp trao trả công cộng tại ULIS *</label>
-            <input type="text" id="claimMeeting" class="form-control" required placeholder="VD: Sảnh tầng 1 Nhà G lúc 11h30" />
+            <input type="text" id="claimMeeting" class="form-control" required placeholder="VD: Sảnh tầng 1 Nhà B2 lúc 11h30" />
           </div>
           <div style="display:flex; gap:10px;">
             <button type="submit" class="btn btn-primary btn-sm">Gửi yêu cầu xác minh</button>
@@ -862,7 +1022,7 @@
       }
     } else if (state.profileTab === "incoming") {
       if (incomingClaims.length === 0) {
-        content.innerHTML = `<div class="form-card"><p style="color:var(--text-secondary);">Chưa có yêu cầu nhận đồ nào gửi tới các tin của bạn. (Mẹo demo: Hãy dùng tài khoản <strong>Minh Anh</strong> gửi xác minh cho tin AirPods Nhà G, rồi chuyển sang <strong>Quốc Bảo</strong> để duyệt tại đây!)</p></div>`;
+        content.innerHTML = `<div class="form-card"><p style="color:var(--text-secondary);">Chưa có yêu cầu nhận đồ nào gửi tới các tin của bạn. (Mẹo demo: Hãy dùng tài khoản <strong>Minh Anh</strong> gửi xác minh cho tin AirPods Nhà B2, rồi chuyển sang <strong>Quốc Bảo</strong> để duyệt tại đây!)</p></div>`;
       } else {
         content.innerHTML = incomingClaims
           .map((c) => {
@@ -1025,18 +1185,18 @@
       "Kịch bản Demo Thuyết trình (6 bước – 60 giây)",
       `
       <p style="color:var(--text-secondary); font-size:0.92rem; margin-bottom:14px;">
-        Dưới đây là luồng demo xuyên suốt gợi ý trong tài liệu Nhóm 122 (tình huống làm mất và tìm lại AirPods Pro tại Nhà G):
+        Dưới đây là luồng demo xuyên suốt gợi ý trong tài liệu Nhóm 122 (tình huống làm mất và tìm lại AirPods Pro tại Nhà B2):
       </p>
       <ol style="padding-left:20px; display:flex; flex-direction:column; gap:10px; font-size:0.9rem; color:var(--text-main);">
-        <li><strong>Tra cứu nhanh:</strong> Ở tài khoản <em>Nguyễn Minh Anh</em> (người mất), nhập <code>AirPods</code> vào thanh tìm kiếm trang chủ hoặc trang <strong>Tìm đồ</strong>, lọc khu vực <em>Nhà G</em>.</li>
+        <li><strong>Tra cứu nhanh:</strong> Ở tài khoản <em>Nguyễn Minh Anh</em> (người mất), nhập <code>AirPods</code> vào thanh tìm kiếm trang chủ hoặc trang <strong>Tìm đồ</strong>, lọc khu vực <em>Nhà B2</em>.</li>
         <li><strong>Xem bản đồ khu vực:</strong> Chuyển sang tab <strong>Bản đồ</strong> để trình bày cách ghim marker Lost/Found theo tòa nhà mà không lộ GPS cá nhân.</li>
-        <li><strong>Mở chi tiết &amp; Potential Match:</strong> Bấm vào tin <em>Found – Tai nghe AirPods Pro</em> của Quốc Bảo tại Nhà G.</li>
+        <li><strong>Mở chi tiết &amp; Potential Match:</strong> Bấm vào tin <em>Found – Tai nghe AirPods Pro</em> của Quốc Bảo tại Nhà B2.</li>
         <li><strong>Gửi xác minh (Claim &amp; Verify):</strong> Bấm <em>“Tôi nghĩ đây là đồ của mình”</em> và nhập đặc điểm bí mật: <code>Có sticker con mèo nhỏ trong nắp hộp, trầy nhẹ góc trái</code>.</li>
         <li><strong>Đổi vai sang người nhặt đồ:</strong> Trên thanh đen trên cùng, đổi tài khoản sang <strong>Trần Quốc Bảo</strong> → bấm vào <strong>Tài khoản</strong> → tab <em>Yêu cầu nhận đồ gửi tới tôi</em>.</li>
         <li><strong>Đối chiếu &amp; Hoàn tất:</strong> So sánh câu trả lời với đặc điểm bí mật → bấm <em>Chấp nhận xác minh</em> → bấm <em>Xác nhận đã trao trả (RETURNED)</em>.</li>
       </ol>
       <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary btn-sm" id="guideJumpAirpods">Mở ngay tin AirPods Nhà G</button>
+        <button type="button" class="btn btn-primary btn-sm" id="guideJumpAirpods">Mở ngay tin AirPods Nhà B2</button>
         <button type="button" class="btn btn-outline btn-sm" id="guideResetBtn">Đặt lại dữ liệu về ban đầu</button>
       </div>
       `
@@ -1211,9 +1371,9 @@
       showToast("Đang kiểm tra khu vực gần nhất (không lưu hay công khai tọa độ chính xác)...", "info");
       navigator.geolocation.getCurrentPosition(
         () => {
-          state.selectedMapAreaId = "nha-g";
+          state.selectedMapAreaId = "nha-b2";
           renderFullMap();
-          showToast("Đã gợi ý khu vực trung tâm Nhà G trên sơ đồ ULIS (chế độ bảo vệ quyền riêng tư).", "success");
+          showToast("Đã gợi ý khu vực trung tâm Nhà B2 trên sơ đồ ULIS (chế độ bảo vệ quyền riêng tư).", "success");
         },
         () => {
           showToast("Bạn chưa cấp quyền vị trí — không sao cả! Hãy bấm chọn khu vực thủ công trên bản đồ.", "info");

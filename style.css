@@ -1878,3 +1878,17 @@ a {
     display: none;
   }
 }
+/* Horizontal ULIS Campus Map Enhancements */
+.map-zone rect, .map-zone polygon {
+  transition: filter 0.18s ease, stroke 0.18s ease, stroke-width 0.18s ease;
+}
+.map-zone:hover rect, .map-zone:hover polygon {
+  filter: brightness(0.92);
+  stroke: #223C77;
+  stroke-width: 2.4;
+}
+.map-zone.selected rect, .map-zone.selected polygon {
+  stroke: #223C77 !important;
+  stroke-width: 3 !important;
+  filter: drop-shadow(0 3px 8px rgba(34, 60, 119, 0.28));
+}
