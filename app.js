@@ -114,8 +114,8 @@
         useFirebase = true;
 
         badge.className = "mode-pill live";
-        badge.textContent = "● Firebase Live (Đồng bộ thật)";
-        text.innerHTML = "Tài khoản & tin đăng được lưu trực tuyến thời gian thực (miễn phí gói Spark).";
+        badge.textContent = "● Đang Hoạt Động";
+        text.innerHTML = "Tin đăng Lost & Found tại ULIS được cập nhật trực tuyến theo thời gian thực.";
 
         // Listen to Auth state
         auth.onAuthStateChanged(async (fbUser) => {
