@@ -180,7 +180,7 @@
           renderAll();
         });
 
-        db.collection("feedbacks").orderBy("createdAt", "desc").limit(10).onSnapshot((snap) => {
+        db.collection("feedbacks").orderBy("createdAt", "desc").limit(50).onSnapshot((snap) => {
           state.feedbacks = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
           renderFeedbackList();
         });
@@ -520,6 +520,7 @@
     if (viewName === "map") renderFullMap();
     if (viewName === "profile") renderProfile();
     if (viewName === "admin") renderAdminView();
+    if (viewName === "feedback") renderFeedbackList();
     if (viewName === "report" && options.reportType) {
       setReportType(options.reportType);
     }
@@ -1142,7 +1143,10 @@
       document.getElementById("reportForm").reset();
       document.getElementById("repDate").value = getDaysAgoISO(0);
       state.uploadedImageData = "";
-      document.getElementById("repImagePreview").classList.add("hidden");
+      const pvWrap = document.getElementById("repImagePreviewWrap");
+      if (pvWrap) pvWrap.classList.add("hidden");
+      const pvImg = document.getElementById("repImagePreview");
+      if (pvImg) pvImg.src = "";
       showToast("Đã đăng tin thành công lên BACK2U!", "success");
     } catch (err) {
       console.error("Post item error:", err);
@@ -1582,32 +1586,126 @@
   /* ========================
      Feedback & Guide Modal
      ======================== */
-  function renderFeedbackList() {
-    const wrap = document.getElementById("feedbackListWrap");
-    if (!wrap) return;
-    if (state.feedbacks.length === 0) {
-      wrap.innerHTML = "";
-      return;
+  const STAR_LABELS = {
+    1: "1/5 – Rất chưa hài lòng",
+    2: "2/5 – Cần cải thiện nhiều",
+    3: "3/5 – Bình thường",
+    4: "4/5 – Hài lòng",
+    5: "5/5 – Rất hài lòng"
+  };
+
+  function getFeedbackStars(f) {
+    if (typeof f.stars === "number" && f.stars >= 1 && f.stars <= 5) return f.stars;
+    const match = String(f.rating || "").match(/([1-5])\s*\/\s*5/);
+    return match ? Number(match[1]) : 5;
+  }
+
+  function renderStarsHTML(count) {
+    const rounded = Math.max(1, Math.min(5, Math.round(count)));
+    let html = "";
+    for (let i = 1; i <= 5; i++) {
+      html += i <= rounded ? "★" : `<span class="star-empty">★</span>`;
     }
-    wrap.innerHTML =
-      `<div style="font-size:0.82rem; font-weight:700; color:var(--text-muted);">Góp ý gần đây từ cộng đồng:</div>` +
-      state.feedbacks
-        .map(
-          (f) => `
-        <div class="feedback-item-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
-            <div>
-              <strong>${escapeHtml(f.name)}</strong>
-              ${f.userType ? `<span class="badge badge-neutral" style="margin-left:6px;">${escapeHtml(f.userType)}</span>` : ""}
-            </div>
-            <span class="badge badge-matched">${escapeHtml(f.rating)}</span>
+    return `<span class="stars-inline" aria-label="${rounded} trên 5 sao">${html}</span>`;
+  }
+
+  function formatFeedbackDate(ts) {
+    if (!ts) return "";
+    try {
+      return new Date(ts).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+    } catch {
+      return "";
+    }
+  }
+
+  function createFeedbackCardHTML(f) {
+    const stars = getFeedbackStars(f);
+    const dateStr = formatFeedbackDate(f.createdAt);
+    return `
+      <div class="feedback-item-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+          <div>
+            <strong>${escapeHtml(f.name || "Người dùng")}</strong>
+            ${f.userType ? `<span class="badge badge-neutral" style="margin-left:6px;">${escapeHtml(f.userType)}</span>` : ""}
           </div>
-          <div style="font-size:0.8rem; color:var(--brand); margin-bottom:4px;">Đánh giá hữu ích: ${escapeHtml(f.usefulness)}</div>
-          <p style="color:var(--text-secondary);">${escapeHtml(f.comment)}</p>
+          <div style="display:flex; align-items:center; gap:6px;">
+            ${renderStarsHTML(stars)}
+            <span style="font-size:0.78rem; font-weight:700; color:#B45309;">${stars}/5</span>
+          </div>
         </div>
-      `
-        )
+        <div style="font-size:0.79rem; color:var(--brand); margin-bottom:4px;">
+          Hữu ích: ${escapeHtml(f.usefulness || "Hữu ích")}${dateStr ? ` · <span style="color:var(--text-muted);">${dateStr}</span>` : ""}
+        </div>
+        <p style="color:var(--text-secondary);">${escapeHtml(f.comment)}</p>
+      </div>
+    `;
+  }
+
+  function renderFeedbackList() {
+    const total = state.feedbacks.length;
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    let sum = 0;
+
+    state.feedbacks.forEach((f) => {
+      const s = getFeedbackStars(f);
+      counts[s] = (counts[s] || 0) + 1;
+      sum += s;
+    });
+
+    const avg = total > 0 ? sum / total : 0;
+
+    // 1. Update Summary Box on Feedback Page
+    const summaryBox = document.getElementById("feedbackSummaryBox");
+    if (summaryBox) {
+      const barsHTML = [5, 4, 3, 2, 1]
+        .map((star) => {
+          const pct = total > 0 ? Math.round((counts[star] / total) * 100) : 0;
+          return `
+            <div class="rating-bar-row">
+              <span style="width:28px; font-weight:700;">${star} ★</span>
+              <div class="rating-bar-track"><div class="rating-bar-fill" style="width:${pct}%;"></div></div>
+              <span style="width:28px; text-align:right; color:var(--text-muted);">${counts[star]}</span>
+            </div>
+          `;
+        })
         .join("");
+
+      summaryBox.innerHTML = `
+        <div style="text-align:center;">
+          <div class="rating-big-score">${total > 0 ? avg.toFixed(1) : "—"}</div>
+          <div style="margin:4px 0;">${total > 0 ? renderStarsHTML(avg) : `<span class="stars-inline" style="opacity:0.35;">★★★★★</span>`}</div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">${total} lượt đánh giá</div>
+        </div>
+        <div>${barsHTML}</div>
+      `;
+    }
+
+    // 2. Update Full List on Feedback Page
+    const wrap = document.getElementById("feedbackListWrap");
+    if (wrap) {
+      if (total === 0) {
+        wrap.innerHTML = `<p style="font-size:0.88rem; color:var(--text-muted); text-align:center; padding:18px 0;">Chưa có đánh giá nào. Hãy là người đầu tiên chấm sao cho BACK2U nhé!</p>`;
+      } else {
+        wrap.innerHTML = state.feedbacks.map(createFeedbackCardHTML).join("");
+      }
+    }
+
+    // 3. Update Home Page Preview Card
+    const homeAvg = document.getElementById("homeAvgRating");
+    const homeStars = document.getElementById("homeAvgStars");
+    const homeCount = document.getElementById("homeRatingCount");
+    const homePrev = document.getElementById("homeFeedbackPreview");
+
+    if (homeAvg) homeAvg.textContent = total > 0 ? avg.toFixed(1) : "—";
+    if (homeStars) homeStars.innerHTML = total > 0 ? renderStarsHTML(avg) : `<span class="stars-inline" style="opacity:0.35;">★★★★★</span>`;
+    if (homeCount) homeCount.textContent = total > 0 ? `Dựa trên ${total} lượt đánh giá từ cộng đồng` : "Hãy là người đầu tiên đánh giá trải nghiệm BACK2U!";
+    if (homePrev) {
+      if (total === 0) {
+        homePrev.innerHTML = `<p style="font-size:0.86rem; color:var(--text-secondary);">Mọi đánh giá sao và góp ý thực tế của sinh viên, giảng viên và khách tới ULIS sẽ hiển thị công khai tại đây.</p>`;
+      } else {
+        homePrev.innerHTML = state.feedbacks.slice(0, 2).map(createFeedbackCardHTML).join("");
+      }
+    }
   }
 
   function openDemoGuideModal() {
@@ -1697,7 +1795,8 @@
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
               <strong>${escapeHtml(f.name || "Ẩn danh")}</strong>
               ${f.userType ? `<span class="badge badge-neutral">${escapeHtml(f.userType)}</span>` : ""}
-              <span class="badge badge-matched">${escapeHtml(f.rating || "")}</span>
+              ${renderStarsHTML(getFeedbackStars(f))}
+              <span class="badge badge-matched">${getFeedbackStars(f)}/5</span>
             </div>
             <div style="font-size:0.8rem; color:var(--brand); margin-bottom:4px;">Mức độ hữu ích: ${escapeHtml(f.usefulness || "")}</div>
             <p style="font-size:0.9rem; color:var(--text-secondary);">${escapeHtml(f.comment)}</p>
@@ -1938,20 +2037,68 @@
     document.getElementById("repImage").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       const preview = document.getElementById("repImagePreview");
+      const previewWrap = document.getElementById("repImagePreviewWrap");
       if (!file) {
         state.uploadedImageData = "";
-        preview.classList.add("hidden");
+        if (previewWrap) previewWrap.classList.add("hidden");
         return;
       }
       try {
         const compressed = await compressImage(file, 640, 0.72);
         state.uploadedImageData = compressed;
         preview.src = compressed;
-        preview.classList.remove("hidden");
+        if (previewWrap) previewWrap.classList.remove("hidden");
+        showToast("Đã tải ảnh món đồ lên sẵn sàng!", "success");
       } catch (err) {
         showToast("Không thể đọc file ảnh này.", "warn");
       }
     });
+
+    const removeImgBtn = document.getElementById("removeRepImageBtn");
+    if (removeImgBtn) {
+      removeImgBtn.addEventListener("click", () => {
+        state.uploadedImageData = "";
+        document.getElementById("repImage").value = "";
+        document.getElementById("repImagePreview").src = "";
+        document.getElementById("repImagePreviewWrap").classList.add("hidden");
+      });
+    }
+
+    // Star Rating Picker Interaction
+    const starPicker = document.getElementById("starPicker");
+    if (starPicker) {
+      const starBtns = starPicker.querySelectorAll(".star-btn");
+      const starInput = document.getElementById("fbStars");
+      const starLabel = document.getElementById("fbStarLabel");
+
+      function updateStarUI(val, isHover = false) {
+        starBtns.forEach((btn) => {
+          const s = Number(btn.getAttribute("data-star"));
+          if (isHover) {
+            btn.classList.toggle("hover", s <= val);
+          } else {
+            btn.classList.remove("hover");
+            btn.classList.toggle("active", s <= val);
+          }
+        });
+        if (!isHover && starLabel) {
+          starLabel.textContent = STAR_LABELS[val] || `${val}/5`;
+        }
+      }
+
+      starBtns.forEach((btn) => {
+        btn.addEventListener("mouseenter", () => updateStarUI(Number(btn.getAttribute("data-star")), true));
+        btn.addEventListener("click", () => {
+          const val = Number(btn.getAttribute("data-star"));
+          starInput.value = String(val);
+          updateStarUI(val, false);
+        });
+      });
+
+      starPicker.addEventListener("mouseleave", () => {
+        updateStarUI(Number(starInput.value || 5), false);
+      });
+    }
 
     document.getElementById("workshopForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1976,28 +2123,37 @@
       showToast("Đã ghi nhận đăng ký hoạt động BACK2U!", "success");
     });
 
-    document.getElementById("feedbackForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const fbUserTypeEl = document.getElementById("fbUserType");
-      const fbUserType = fbUserTypeEl ? fbUserTypeEl.value : (state.currentUser ? state.currentUser.userType : "Sinh viên ULIS");
-      const fb = {
-        name: document.getElementById("fbName").value.trim() || (state.currentUser ? state.currentUser.name : fbUserType),
-        userType: fbUserType,
-        rating: document.getElementById("fbRating").value,
-        usefulness: document.getElementById("fbUsefulness").value,
-        comment: document.getElementById("fbComment").value.trim(),
-        createdAt: Date.now()
-      };
-      if (useFirebase) {
-        await db.collection("feedbacks").add(fb);
-      } else {
-        state.feedbacks.unshift(fb);
-        saveLocalState();
-        renderFeedbackList();
-      }
-      e.target.reset();
-      showToast("Cảm ơn bạn đã gửi phản hồi cho BACK2U!", "success");
-    });
+    const fbForm = document.getElementById("feedbackForm");
+    if (fbForm) {
+      fbForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fbUserTypeEl = document.getElementById("fbUserType");
+        const fbUserType = fbUserTypeEl ? fbUserTypeEl.value : (state.currentUser ? state.currentUser.userType : "Sinh viên ULIS");
+        const starsVal = Number(document.getElementById("fbStars").value || 5);
+        const fb = {
+          name: document.getElementById("fbName").value.trim() || (state.currentUser ? state.currentUser.name : fbUserType),
+          userType: fbUserType,
+          stars: starsVal,
+          rating: STAR_LABELS[starsVal] || `${starsVal}/5`,
+          usefulness: document.getElementById("fbUsefulness").value,
+          comment: document.getElementById("fbComment").value.trim(),
+          createdAt: Date.now()
+        };
+        if (useFirebase) {
+          await db.collection("feedbacks").add(fb);
+        } else {
+          state.feedbacks.unshift(fb);
+          saveLocalState();
+          renderFeedbackList();
+        }
+        e.target.reset();
+        document.getElementById("fbStars").value = "5";
+        const starLabel = document.getElementById("fbStarLabel");
+        if (starLabel) starLabel.textContent = STAR_LABELS[5];
+        document.querySelectorAll("#starPicker .star-btn").forEach((b) => b.classList.add("active"));
+        showToast("Cảm ơn bạn đã đánh giá và gửi góp ý cho BACK2U!", "success");
+      });
+    }
 
     document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
     document.getElementById("appModal").addEventListener("click", (e) => {

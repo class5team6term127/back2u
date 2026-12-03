@@ -60,6 +60,125 @@
       margin-bottom: 12px;
       backdrop-filter: blur(6px);
     }
+    /* Star Rating Picker & Summary */
+    .star-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 4px 0 6px;
+    }
+    .star-btn {
+      background: none;
+      border: none;
+      font-size: 2rem;
+      line-height: 1;
+      cursor: pointer;
+      color: #CBD5E1;
+      padding: 2px;
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+    .star-btn.active,
+    .star-btn.hover {
+      color: #F59E0B;
+      transform: scale(1.12);
+    }
+    .star-label-pill {
+      display: inline-block;
+      margin-left: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #B45309;
+      background: #FEF3C7;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .stars-inline {
+      color: #F59E0B;
+      letter-spacing: 1px;
+      font-size: 1rem;
+    }
+    .stars-inline .star-empty {
+      color: #CBD5E1;
+    }
+    .rating-summary-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    @media (max-width: 600px) {
+      .rating-summary-card {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+    }
+    .rating-big-score {
+      font-size: 2.8rem;
+      font-weight: 900;
+      color: var(--brand);
+      line-height: 1.05;
+    }
+    .rating-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      margin-bottom: 6px;
+    }
+    .rating-bar-row:last-child {
+      margin-bottom: 0;
+    }
+    .rating-bar-track {
+      flex: 1;
+      height: 8px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .rating-bar-fill {
+      height: 100%;
+      background: #F59E0B;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    /* Image Upload Dropzone */
+    .image-upload-dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 20px 16px;
+      border: 2px dashed #94A3B8;
+      border-radius: 14px;
+      background: #F8FAFC;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .image-upload-dropzone:hover {
+      border-color: var(--brand);
+      background: #EFF6FF;
+    }
+    .image-preview-wrap {
+      position: relative;
+      display: inline-block;
+      margin-top: 12px;
+    }
+    .image-preview-wrap img {
+      max-height: 220px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .remove-img-btn {
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
@@ -92,8 +211,8 @@
           <li><button type="button" class="nav-btn" data-nav="report">Đăng tin</button></li>
           <li><button type="button" class="nav-btn" data-scroll="how-it-works">Cách hoạt động</button></li>
           <li><button type="button" class="nav-btn" data-nav="about">Về dự án</button></li>
-          <li><button type="button" class="nav-btn" data-scroll="community-section">Góp ý</button></li>
-          <li class="hidden" data-admin-only><button type="button" class="nav-btn" id="navAdminBtn" data-nav="admin">🛡️ Quản trị</button></li>
+          <li><button type="button" class="nav-btn" data-nav="feedback">Đánh giá</button></li>
+          <li class="hidden" data-admin-only><button type="button" class="nav-btn" id="navAdminBtn" data-nav="admin">Quản trị</button></li>
         </ul>
       </nav>
 
@@ -121,9 +240,9 @@
       <button type="button" class="nav-btn" data-nav="report">Đăng tin Lost / Found</button>
       <button type="button" class="nav-btn" data-scroll="how-it-works">Cách hoạt động</button>
       <button type="button" class="nav-btn" data-nav="about">Về dự án BACK2U</button>
-      <button type="button" class="nav-btn" data-scroll="community-section">💬 Góp ý &amp; Phản hồi</button>
+      <button type="button" class="nav-btn" data-nav="feedback">★ Đánh giá &amp; Góp ý</button>
       <button type="button" class="nav-btn" data-nav="profile">Tài khoản &amp; Xác minh</button>
-      <button type="button" class="nav-btn hidden" data-nav="admin" data-admin-only>🛡️ Quản trị viên</button>
+      <button type="button" class="nav-btn hidden" data-nav="admin" data-admin-only>Quản trị viên</button>
     </div>
   </header>
 
@@ -551,59 +670,26 @@
                 </div>
               </div>
 
-              <!-- Phản hồi người dùng trung thực -->
-              <div class="form-card" style="background:var(--bg);">
-                <span class="eyebrow" style="margin-bottom:8px;">Hòm thư góp ý &amp; Đánh giá</span>
-                <h3 style="font-size:1.18rem; font-weight:800; margin-bottom:8px;">Gửi góp ý cho BACK2U</h3>
+              <!-- Tóm tắt Đánh giá sao & Link sang trang Feedback riêng -->
+              <div class="form-card" style="background:var(--bg); display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <span class="eyebrow" style="margin-bottom:8px;">Trải nghiệm người dùng</span>
+                  <h3 style="font-size:1.18rem; font-weight:800; margin-bottom:10px;">Đánh giá &amp; Góp ý về BACK2U</h3>
 
-                <div class="feedback-status-box">
-                  <strong>Lắng nghe mọi ý kiến:</strong> Dù bạn là sinh viên, giảng viên ULIS hay khách từ trường ngoài tới khuôn viên ULIS, mọi góp ý của bạn đều giúp BACK2U hoàn thiện hơn mỗi ngày.
+                  <div style="display:flex; align-items:center; gap:16px; background:#FFFFFF; border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:16px;">
+                    <div class="rating-big-score" id="homeAvgRating" style="font-size:2.4rem;">—</div>
+                    <div>
+                      <div id="homeAvgStars" class="stars-inline" style="font-size:1.25rem;">★★★★★</div>
+                      <div id="homeRatingCount" style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">Chưa có đánh giá nào</div>
+                    </div>
+                  </div>
+
+                  <div id="homeFeedbackPreview" class="submitted-feedback-list" style="margin-top:0;"></div>
                 </div>
 
-                <form id="feedbackForm">
-                  <div class="form-row">
-                    <div class="form-field">
-                      <label for="fbName">Tên / Biệt danh</label>
-                      <input type="text" id="fbName" class="form-control" placeholder="VD: Minh Anh, Giảng viên..." />
-                    </div>
-                    <div class="form-field">
-                      <label for="fbUserType">Vai trò của bạn *</label>
-                      <select id="fbUserType" class="form-control" required>
-                        <option value="Sinh viên ULIS">Sinh viên ULIS</option>
-                        <option value="Giảng viên ULIS">Giảng viên ULIS</option>
-                        <option value="Sinh viên trường ngoài">Sinh viên trường ngoài</option>
-                        <option value="Giảng viên trường ngoài">Giảng viên trường ngoài</option>
-                        <option value="Khách / Người ngoài trường">Khách / Người ngoài trường</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div class="form-row">
-                    <div class="form-field">
-                      <label for="fbRating">Mức độ dễ sử dụng *</label>
-                      <select id="fbRating" class="form-control" required>
-                        <option value="5/5 – Rất dễ dùng">5/5 – Rất dễ dùng</option>
-                        <option value="4/5 – Dễ sử dụng">4/5 – Dễ sử dụng</option>
-                        <option value="3/5 – Bình thường">3/5 – Bình thường</option>
-                        <option value="2/5 – Cần cải thiện">2/5 – Cần cải thiện</option>
-                      </select>
-                    </div>
-                    <div class="form-field">
-                      <label for="fbUsefulness">Mức độ hữu ích *</label>
-                      <select id="fbUsefulness" class="form-control" required>
-                        <option value="Rất hữu ích">Rất hữu ích</option>
-                        <option value="Hữu ích">Hữu ích</option>
-                        <option value="Cần bổ sung thêm tính năng">Cần bổ sung thêm tính năng</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div class="form-field">
-                    <label for="fbComment">Nội dung góp ý / Đề xuất cải thiện *</label>
-                    <textarea id="fbComment" class="form-control" rows="3" required placeholder="Bạn muốn góp ý tính năng nào, báo lỗi hay chia sẻ trải nghiệm gì?"></textarea>
-                  </div>
-                  <button type="submit" class="btn btn-primary" style="width:100%;">💬 Gửi góp ý ngay</button>
-                </form>
-
-                <div id="feedbackListWrap" class="submitted-feedback-list"></div>
+                <div style="margin-top:18px;">
+                  <button type="button" class="btn btn-primary" style="width:100%;" data-nav="feedback">★ Đánh giá sao &amp; Viết góp ý →</button>
+                </div>
               </div>
             </div>
           </div>
@@ -825,15 +911,22 @@
               <p class="field-hint" style="color:#92400E;">Thông tin này chỉ hiển thị cho chủ bài đăng khi đối chiếu yêu cầu nhận đồ.</p>
             </div>
 
-            <div class="form-row">
-              <div class="form-field">
-                <label for="repHandover" id="repHandoverLabel">Phương thức liên hệ / Bàn giao an toàn *</label>
-                <input type="text" id="repHandover" class="form-control" required placeholder="VD: Hẹn gặp tại sảnh Nhà B2 / Liên hệ qua hệ thống BACK2U" />
-              </div>
-              <div class="form-field">
-                <label for="repImage">Ảnh món đồ (không bắt buộc)</label>
-                <input type="file" id="repImage" class="form-control" accept="image/*" />
-                <img id="repImagePreview" class="upload-preview hidden" alt="Xem trước ảnh tải lên" />
+            <div class="form-field">
+              <label for="repHandover" id="repHandoverLabel">Phương thức liên hệ / Bàn giao an toàn *</label>
+              <input type="text" id="repHandover" class="form-control" required placeholder="VD: Hẹn gặp tại sảnh Nhà B2 / Liên hệ qua hệ thống BACK2U" />
+            </div>
+
+            <div class="form-field">
+              <label>📷 Ảnh món đồ bị mất / nhặt được (khuyên dùng để dễ nhận diện)</label>
+              <input type="file" id="repImage" accept="image/*" style="display:none;" />
+              <label for="repImage" class="image-upload-dropzone" id="repImageDropzone">
+                <span style="font-size:1.8rem;">📸</span>
+                <strong style="font-size:0.92rem; color:var(--brand);">Bấm vào đây để tải ảnh món đồ lên</strong>
+                <span style="font-size:0.8rem; color:var(--text-muted);">Hỗ trợ JPG, PNG (tự động nén gọn). Lưu ý: Hãy che mờ số CCCD, mã SV hoặc thẻ ngân hàng nếu chụp giấy tờ.</span>
+              </label>
+              <div id="repImagePreviewWrap" class="image-preview-wrap hidden">
+                <img id="repImagePreview" alt="Xem trước ảnh tải lên" />
+                <button type="button" class="btn btn-outline btn-sm remove-img-btn" id="removeRepImageBtn">✕ Xóa / Chọn ảnh khác</button>
               </div>
             </div>
 
@@ -964,7 +1057,7 @@
       <div class="page-banner">
         <div class="container">
           <span class="eyebrow on-dark">Quản trị hệ thống BACK2U</span>
-          <h1 class="display-title on-dark">🛡️ TRANG QUẢN TRỊ VIÊN</h1>
+          <h1 class="display-title on-dark">TRANG QUẢN TRỊ VIÊN</h1>
           <p class="section-desc on-dark">Quản lý toàn bộ tin đăng Lost &amp; Found, xử lý báo cáo vi phạm và cấp / gỡ quyền quản trị viên.</p>
         </div>
       </div>
@@ -978,6 +1071,90 @@
         </div>
 
         <div id="adminTabContent"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         VIEW 8: FEEDBACK (ĐÁNH GIÁ SAO & GÓP Ý TRẢI NGHIỆM)
+         ===================================================== -->
+    <section id="view-feedback" class="view-section">
+      <div class="page-banner">
+        <div class="container">
+          <span class="eyebrow on-dark">Ghi nhận trải nghiệm cộng đồng</span>
+          <h1 class="display-title on-dark">ĐÁNH GIÁ &amp; GÓP Ý BACK2U</h1>
+          <p class="section-desc on-dark">Chia sẻ mức độ hài lòng (1–5 sao) và góp ý cải thiện để BACK2U phục vụ cộng đồng ULIS và khách tới trường tốt hơn mỗi ngày.</p>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="dual-form-grid" style="align-items:start;">
+          <!-- Cột trái: Form Đánh giá sao -->
+          <div class="form-card">
+            <span class="eyebrow" style="margin-bottom:8px;">Gửi đánh giá của bạn</span>
+            <h2 style="font-size:1.25rem; font-weight:800; margin-bottom:14px;">Bạn thấy BACK2U thế nào?</h2>
+
+            <form id="feedbackForm">
+              <div class="form-field">
+                <label>Đánh giá mức độ hài lòng *</label>
+                <div style="display:flex; align-items:center; flex-wrap:wrap;">
+                  <div class="star-picker" id="starPicker" role="radiogroup" aria-label="Chọn số sao từ 1 đến 5">
+                    <button type="button" class="star-btn active" data-star="1" aria-label="1 sao">★</button>
+                    <button type="button" class="star-btn active" data-star="2" aria-label="2 sao">★</button>
+                    <button type="button" class="star-btn active" data-star="3" aria-label="3 sao">★</button>
+                    <button type="button" class="star-btn active" data-star="4" aria-label="4 sao">★</button>
+                    <button type="button" class="star-btn active" data-star="5" aria-label="5 sao">★</button>
+                  </div>
+                  <span class="star-label-pill" id="fbStarLabel">5/5 – Rất hài lòng</span>
+                </div>
+                <input type="hidden" id="fbStars" value="5" />
+              </div>
+
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="fbName">Tên / Biệt danh</label>
+                  <input type="text" id="fbName" class="form-control" placeholder="VD: Minh Anh, K58..." />
+                </div>
+                <div class="form-field">
+                  <label for="fbUserType">Vai trò của bạn *</label>
+                  <select id="fbUserType" class="form-control" required>
+                    <option value="Sinh viên ULIS">Sinh viên ULIS</option>
+                    <option value="Giảng viên ULIS">Giảng viên ULIS</option>
+                    <option value="Sinh viên trường ngoài">Sinh viên trường ngoài</option>
+                    <option value="Giảng viên trường ngoài">Giảng viên trường ngoài</option>
+                    <option value="Khách / Người ngoài trường">Khách / Người ngoài trường</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="fbUsefulness">Mức độ hữu ích của website *</label>
+                <select id="fbUsefulness" class="form-control" required>
+                  <option value="Rất hữu ích">Rất hữu ích</option>
+                  <option value="Hữu ích">Hữu ích</option>
+                  <option value="Bình thường">Bình thường</option>
+                  <option value="Cần bổ sung thêm tính năng">Cần bổ sung thêm tính năng</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="fbComment">Cảm nhận &amp; Đề xuất cải thiện *</label>
+                <textarea id="fbComment" class="form-control" rows="4" required placeholder="Bạn thích điểm nào nhất, có gặp khó khăn gì khi tìm đồ/đăng tin không, hoặc muốn BACK2U bổ sung tính năng gì?"></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;">★ Gửi đánh giá &amp; Góp ý</button>
+            </form>
+          </div>
+
+          <!-- Cột phải: Thống kê sao & Danh sách đánh giá -->
+          <div class="form-card">
+            <span class="eyebrow" style="margin-bottom:8px;">Tổng hợp trải nghiệm</span>
+            <h2 style="font-size:1.25rem; font-weight:800; margin-bottom:14px;">Đánh giá từ người dùng</h2>
+
+            <div id="feedbackSummaryBox" class="rating-summary-card"></div>
+
+            <div id="feedbackListWrap" class="submitted-feedback-list" style="margin-top:0;"></div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -1008,7 +1185,7 @@
           <ul class="footer-links">
             <li><button type="button" data-scroll="how-it-works">Cách hoạt động</button></li>
             <li><button type="button" data-scroll="community-section">Đăng ký Workshop</button></li>
-            <li><button type="button" data-scroll="community-section">Gửi phản hồi</button></li>
+            <li><button type="button" data-nav="feedback">Đánh giá &amp; Góp ý</button></li>
             <li><button type="button" data-nav="about">Về Nhóm 122</button></li>
           </ul>
         </div>
