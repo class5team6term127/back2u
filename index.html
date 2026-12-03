@@ -12,12 +12,12 @@
 </head>
 <body>
 
-  <!-- Thanh trạng thái hệ thống (Firebase Live / Local Preview) -->
+  <!-- Thanh trạng thái hệ thống -->
   <div class="demo-ribbon">
     <div class="container demo-ribbon-inner">
       <div class="demo-ribbon-badge">
-        <span id="systemModeBadge" class="mode-pill local">● Chế độ xem trước (Local)</span>
-        <span id="systemModeText" style="font-size:0.78rem; color:#CBD9F5;">Dán <code>firebase-config.js</code> để bật đồng bộ nhiều máy miễn phí 100%</span>
+        <span id="systemModeBadge" class="mode-pill local">● Đang kết nối...</span>
+        <span id="systemModeText" style="font-size:0.78rem; color:#CBD9F5;">Tin đăng Lost &amp; Found tại ULIS được cập nhật trực tuyến theo thời gian thực.</span>
       </div>
       <div class="demo-ribbon-actions">
         <button type="button" class="demo-mini-btn" id="openDemoGuideBtn">Hướng dẫn sử dụng</button>
@@ -41,6 +41,7 @@
           <li><button type="button" class="nav-btn" data-nav="report">Đăng tin</button></li>
           <li><button type="button" class="nav-btn" data-scroll="how-it-works">Cách hoạt động</button></li>
           <li><button type="button" class="nav-btn" data-nav="about">Về dự án</button></li>
+          <li class="hidden" data-admin-only><button type="button" class="nav-btn" id="navAdminBtn" data-nav="admin">🛡️ Quản trị</button></li>
         </ul>
       </nav>
 
@@ -69,6 +70,7 @@
       <button type="button" class="nav-btn" data-scroll="how-it-works">Cách hoạt động</button>
       <button type="button" class="nav-btn" data-nav="about">Về dự án BACK2U</button>
       <button type="button" class="nav-btn" data-nav="profile">Tài khoản &amp; Xác minh</button>
+      <button type="button" class="nav-btn hidden" data-nav="admin" data-admin-only>🛡️ Quản trị viên</button>
     </div>
   </header>
 
@@ -180,7 +182,7 @@
           <div class="showcase-card white-card">
             <div class="section-head">
               <div>
-                <span class="eyebrow">Cập nhật trực tiếp · Dữ liệu demo</span>
+                <span class="eyebrow">Cập nhật trực tiếp · Cộng đồng ULIS</span>
                 <h2 class="display-title">TIN LOST &amp; FOUND MỚI ĐĂNG</h2>
                 <p class="section-desc">Tra cứu nhanh các món đồ vừa báo mất hoặc nhặt được tại ULIS. Bấm vào từng thẻ để xem mô tả, gợi ý khớp tin và gửi xác minh.</p>
               </div>
@@ -375,17 +377,17 @@
               <div>
                 <span class="eyebrow on-dark" style="margin-bottom:10px;">🎬 Kịch bản Demo 60 giây</span>
                 <h3 style="font-size:1.35rem; font-weight:900; margin-bottom:8px;">THỬ NGAY TÌNH HUỐNG MẪU: AIRPODS TẠI NHÀ B2</h3>
-                <p style="color:#D7E3FC; font-size:0.92rem; margin-bottom:18px;">Chạy thử trọn vẹn luồng Lost → Found → Match → Verify → Returned bằng 2 tài khoản giả lập (Minh Anh &amp; Quốc Bảo).</p>
+                <p style="color:#D7E3FC; font-size:0.92rem; margin-bottom:18px;">Chạy thử trọn vẹn luồng Lost → Found → Match → Verify → Returned ngay trên hệ thống BACK2U.</p>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-white btn-sm" data-open-item="item-101">Mở tin AirPods Nhà B2</button>
-                  <button type="button" class="btn btn-glass btn-sm" id="homeOpenGuideBtn">Xem hướng dẫn 6 bước</button>
+                  <button type="button" class="btn btn-glass btn-sm" id="homeOpenGuideBtn">Xem hướng dẫn chi tiết</button>
                 </div>
               </div>
               <div class="demo-steps-mini">
-                <div><strong>B1.</strong><span>Dùng tài khoản <em>Minh Anh</em> tìm từ khóa “AirPods” tại Nhà B2.</span></div>
-                <div><strong>B2.</strong><span>Mở tin Found của <em>Quốc Bảo</em> → bấm “Tôi nghĩ đây là đồ của mình”.</span></div>
+                <div><strong>B1.</strong><span>Tìm từ khóa “AirPods” tại Nhà B2.</span></div>
+                <div><strong>B2.</strong><span>Mở tin Found → bấm “Tôi nghĩ đây là đồ của mình”.</span></div>
                 <div><strong>B3.</strong><span>Nhập đặc điểm bí mật (sticker con mèo trong nắp hộp) để gửi xác minh.</span></div>
-                <div><strong>B4.</strong><span>Đổi sang <em>Quốc Bảo</em> ở thanh trên → vào <strong>Tài khoản</strong> để duyệt &amp; chuyển sang <strong>RETURNED</strong>.</span></div>
+                <div><strong>B4.</strong><span>Chủ bài đăng vào <strong>Tài khoản</strong> để duyệt &amp; chuyển sang <strong>RETURNED</strong>.</span></div>
               </div>
             </div>
           </div>
@@ -423,7 +425,7 @@
         </div>
       </div>
 
-      <!-- SHOWCASE CARD 7 (WHITE): ĐĂNG KÝ HOẠT ĐỘNG & PHẢN HỒI (TIÊU CHÍ 7 & 8) -->
+      <!-- SHOWCASE CARD 7 (WHITE): ĐĂNG KÝ HOẠT ĐỘNG & PHẢN HỒI -->
       <div class="section-wrap" id="community-section" style="padding-top:12px;">
         <div class="container">
           <div class="showcase-card white-card">
@@ -783,7 +785,7 @@
       <div class="page-banner">
         <div class="container">
           <span class="eyebrow on-dark">Hồ sơ &amp; Quản lý tin</span>
-          <h1 class="display-title on-dark">TÀI KHOẢN CÁ NHÂN (DEMO)</h1>
+          <h1 class="display-title on-dark">TÀI KHOẢN CÁ NHÂN</h1>
           <p class="section-desc on-dark">Quản lý các tin Lost/Found đã đăng, duyệt yêu cầu xác minh quyền sở hữu và cập nhật trạng thái đã trao trả.</p>
         </div>
       </div>
@@ -791,11 +793,11 @@
       <div class="container">
         <div class="profile-header-card">
           <div class="profile-user-info">
-            <div class="profile-avatar-lg" id="profileAvatarLg">MA</div>
+            <div class="profile-avatar-lg" id="profileAvatarLg">U</div>
             <div>
-              <h2 id="profileName" style="font-size:1.3rem;">Nguyễn Minh Anh</h2>
-              <p id="profileMeta" style="font-size:0.9rem; color:var(--text-secondary);">Sinh viên K58 · Khoa Sư phạm Tiếng Anh</p>
-              <p id="profileEmail" style="font-size:0.82rem; color:var(--text-muted);">minhanh.demo@ulis.edu.vn</p>
+              <h2 id="profileName" style="font-size:1.3rem;">Người dùng BACK2U</h2>
+              <p id="profileMeta" style="font-size:0.9rem; color:var(--text-secondary);">Sinh viên ULIS</p>
+              <p id="profileEmail" style="font-size:0.82rem; color:var(--text-muted);"></p>
             </div>
           </div>
 
@@ -830,16 +832,10 @@
 
       <div class="container" style="display:flex; flex-direction:column; gap:24px;">
         <div class="form-card">
-          <h2 style="font-size:1.3rem; font-weight:800; margin-bottom:10px;">Mục tiêu &amp; Phạm vi bản Prototype</h2>
+          <h2 style="font-size:1.3rem; font-weight:800; margin-bottom:10px;">Mục tiêu &amp; Phạm vi dự án</h2>
           <p style="color:var(--text-secondary); margin-bottom:14px;">
             BACK2U được thiết kế như một <strong>Functional Lost &amp; Found Website</strong> – nơi trang chủ vừa truyền tải thông điệp, số liệu thực tế và lợi ích sản phẩm, vừa cho phép sinh viên ULIS thao tác ngay: tìm kiếm, lọc theo khu vực/loại đồ, xem sơ đồ campus, đăng tin Lost/Found, đối chiếu gợi ý khớp tin, xác minh quyền sở hữu và cập nhật trạng thái trao trả.
           </p>
-          <div class="privacy-callout" style="margin-top:0;">
-            <span>ℹ️</span>
-            <div>
-              <strong>Ghi chú minh bạch:</strong> Phiên bản hiện tại là bản prototype hoạt động hoàn chỉnh trên nền web tĩnh (GitHub Pages + <code>localStorage</code>) kèm dữ liệu mẫu minh họa. Các tính năng mở rộng dài hạn như xác thực email sinh viên ULIS tự động, thông báo đẩy thời gian thực hay bản đồ nhiệt (heatmap) ẩn danh thuộc giai đoạn phát triển tiếp theo.
-            </div>
-          </div>
         </div>
 
         <div class="pillars-grid" style="margin-bottom:0;">
@@ -869,12 +865,33 @@
               <p style="margin-bottom:6px;"><strong>Địa điểm khuôn viên:</strong> Số 2 Phạm Văn Đồng, Cầu Giấy, Hà Nội</p>
             </div>
             <div>
-              <p style="margin-bottom:6px;"><strong>Email dự án:</strong> <a href="mailto:back2u.ulis.nhom122@gmail.com" style="color:var(--brand); font-weight:700;">back2u.ulis.nhom122@gmail.com</a></p>
-              <p style="margin-bottom:6px;"><strong>Fanpage cộng đồng:</strong> <span style="color:var(--brand); font-weight:700;">fb.com/ULIS.BACK2U</span> <em>(Thay bằng link chính thức của nhóm)</em></p>
-              <p style="font-size:0.84rem; color:var(--text-muted);">Chỉnh sửa email/fanpage trực tiếp trong file <code>index.html</code>.</p>
+              <p style="margin-bottom:6px;"><strong>Email liên hệ:</strong> <a href="mailto:nttn221@gmail.com" style="color:var(--brand); font-weight:700;">nttn221@gmail.com</a></p>
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         VIEW 7: ADMIN (TRANG QUẢN TRỊ VIÊN)
+         ===================================================== -->
+    <section id="view-admin" class="view-section">
+      <div class="page-banner">
+        <div class="container">
+          <span class="eyebrow on-dark">Quản trị hệ thống BACK2U</span>
+          <h1 class="display-title on-dark">🛡️ TRANG QUẢN TRỊ VIÊN</h1>
+          <p class="section-desc on-dark">Quản lý toàn bộ tin đăng Lost &amp; Found, xử lý báo cáo vi phạm và cấp / gỡ quyền quản trị viên.</p>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="profile-tabs" style="margin-bottom:20px;">
+          <button type="button" class="pill-btn active" data-admin-tab="items">📋 Tất cả tin đăng</button>
+          <button type="button" class="pill-btn" data-admin-tab="reports">🚩 Báo cáo tin sai</button>
+          <button type="button" class="pill-btn" data-admin-tab="users">👥 Cấp quyền Admin</button>
+        </div>
+
+        <div id="adminTabContent"></div>
       </div>
     </section>
   </main>
@@ -913,16 +930,15 @@
         <div>
           <div class="footer-title">Thông tin liên hệ</div>
           <ul class="footer-links">
-            <li>📧 back2u.ulis.nhom122@gmail.com</li>
+            <li>📧 <a href="mailto:nttn221@gmail.com" style="color:inherit; text-decoration:none;">nttn221@gmail.com</a></li>
             <li>📍 Số 2 Phạm Văn Đồng, Cầu Giấy, Hà Nội</li>
             <li>👥 Nhóm 122 – FLF1007 (ULIS)</li>
-            <li>💬 Facebook / Instagram: @ulis.back2u</li>
           </ul>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <span>© 2026 BACK2U – Nhóm 122 (FLF1007, ULIS – ĐHQGHN). Bản prototype phục vụ học tập &amp; trải nghiệm cộng đồng.</span>
+        <span>© 2026 BACK2U – Nhóm 122 (FLF1007, ULIS – ĐHQGHN). Nền tảng Lost &amp; Found dành cho cộng đồng ULIS.</span>
         <span>Quyền riêng tư · Không công khai dữ liệu nhạy cảm</span>
       </div>
     </div>

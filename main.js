@@ -519,12 +519,12 @@
     const loginBtn = document.getElementById("headerLoginBtn");
     const accBtn = document.getElementById("headerAccountBtn");
     const repLabel = document.getElementById("repCurrentUserLabel");
-    const navAdminBtn = document.getElementById("navAdminBtn");
+    const adminOnlyEls = document.querySelectorAll("[data-admin-only]");
 
     if (!state.currentUser) {
       loginBtn.classList.remove("hidden");
       accBtn.classList.add("hidden");
-      if (navAdminBtn) navAdminBtn.classList.add("hidden");
+      adminOnlyEls.forEach((el) => el.classList.add("hidden"));
       if (repLabel) repLabel.textContent = "Chưa đăng nhập (bấm Đăng tin sẽ mở khung Đăng nhập)";
       return;
     }
@@ -535,10 +535,8 @@
     document.getElementById("headerUserName").textContent = state.currentUser.shortName;
     if (repLabel) repLabel.textContent = state.currentUser.name;
 
-    if (navAdminBtn) {
-      const isAdmin = Boolean(state.currentUser && state.currentUser.isAdmin);
-      navAdminBtn.classList.toggle("hidden", !isAdmin);
-    }
+    const isAdmin = Boolean(state.currentUser && state.currentUser.isAdmin);
+    adminOnlyEls.forEach((el) => el.classList.toggle("hidden", !isAdmin));
 
     const myNotifs = state.notifications.filter((n) => n.userId === state.currentUser.id);
     const pendingIncoming = state.claims.filter(
