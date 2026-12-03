@@ -402,6 +402,106 @@
         display: inline-flex;
       }
     }
+    /* Nút tài khoản trên header chỉ hiển thị avatar tròn gọn gàng */
+    #headerAccountBtn.account-pill {
+      position: relative;
+      padding: 3px !important;
+      width: 42px !important;
+      height: 42px !important;
+      min-width: 42px !important;
+      border-radius: 50% !important;
+      justify-content: center !important;
+      align-items: center !important;
+      gap: 0 !important;
+      flex-shrink: 0 !important;
+    }
+    #headerAccountBtn .account-avatar {
+      width: 34px !important;
+      height: 34px !important;
+      min-width: 34px !important;
+      border-radius: 50% !important;
+      aspect-ratio: 1 / 1;
+      flex-shrink: 0 !important;
+    }
+    #headerAccountBtn .account-name-text {
+      display: none !important;
+    }
+    #headerAccountBtn .notif-count {
+      position: absolute !important;
+      top: -4px !important;
+      right: -4px !important;
+      margin: 0 !important;
+    }
+    /* Fix lỗi tràn lề ngang & vỡ khung trên điện thoại */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden !important;
+    }
+    main, .site-header, .site-footer, .demo-ribbon, .view-section {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    .dual-form-grid > *,
+    .form-row > *,
+    .hero-grid > *,
+    .split-showcase > *,
+    .map-layout > *,
+    .footer-grid > * {
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+    .showcase-card,
+    .form-card {
+      max-width: 100% !important;
+      overflow-wrap: break-word;
+    }
+    .form-control,
+    input, select, textarea {
+      max-width: 100% !important;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    @media (max-width: 768px) {
+      .container {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+      }
+      .showcase-card {
+        padding: 20px 14px !important;
+        border-radius: 18px !important;
+      }
+      .form-card {
+        padding: 18px 14px !important;
+      }
+      .dual-form-grid,
+      .form-row,
+      .split-showcase,
+      .hero-grid,
+      .map-layout,
+      .report-choice-grid,
+      .claim-compare-grid,
+      .detail-top-grid {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+      }
+      .nav-wrap {
+        gap: 8px !important;
+      }
+      .brand-link img {
+        max-height: 30px !important;
+        width: auto !important;
+      }
+      #headerLoginBtn {
+        padding: 7px 12px !important;
+        font-size: 0.8rem !important;
+        white-space: nowrap;
+      }
+    }
   </style>
 </head>
 <body>

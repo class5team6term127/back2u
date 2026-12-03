@@ -593,6 +593,7 @@
     loginBtn.classList.add("hidden");
     accBtn.classList.remove("hidden");
     document.getElementById("headerAvatar").textContent = state.currentUser.initials;
+    accBtn.title = `${state.currentUser.name} (Tài khoản)`;
     document.getElementById("headerUserName").textContent = state.currentUser.shortName;
     if (repLabel) repLabel.textContent = state.currentUser.name;
 
