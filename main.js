@@ -12,12 +12,14 @@
     USERS: "back2u_v4_users",
     CURRENT_USER: "back2u_v4_current_user",
     FEEDBACKS: "back2u_v4_feedbacks",
-    WORKSHOPS: "back2u_v4_workshops"
+    WORKSHOPS: "back2u_v4_workshops",
+    CHATS: "back2u_v4_chats"
   };
 
   let useFirebase = false;
   let auth = null;
   let db = null;
+  let unsubscribeChats = null;
 
   const SUPER_ADMIN_EMAILS = [
     "nttn221@gmail.com",
@@ -38,6 +40,8 @@
     notifications: [],
     feedbacks: [],
     workshops: [],
+    chats: [],
+    activeChatId: null,
     mapFilterType: "ALL",
     mapFilterCategory: "ALL",
     selectedMapAreaId: null,
@@ -155,8 +159,35 @@
             profile.shortName = getShortName(profile.name);
             profile.initials = getInitials(profile.name);
             state.currentUser = profile;
+
+            // Subscribe ONLY to private chats where this user is a participant
+            if (unsubscribeChats) {
+              unsubscribeChats();
+              unsubscribeChats = null;
+            }
+            unsubscribeChats = db
+              .collection("chats")
+              .where("participants", "array-contains", fbUser.uid)
+              .onSnapshot(
+                (snap) => {
+                  state.chats = snap.docs
+                    .map((doc) => ({ id: doc.id, ...doc.data() }))
+                    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                  renderUserUI();
+                  if (state.currentView === "chat") renderChatView();
+                },
+                (err) => {
+                  console.warn("Read private chats error:", err);
+                }
+              );
           } else {
             state.currentUser = null;
+            state.chats = [];
+            state.activeChatId = null;
+            if (unsubscribeChats) {
+              unsubscribeChats();
+              unsubscribeChats = null;
+            }
           }
           renderAll();
         });
@@ -206,12 +237,14 @@
     const savedNotifs = localStorage.getItem(STORAGE_KEYS.NOTIFS);
     const savedUser = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
     const savedFeedbacks = localStorage.getItem(STORAGE_KEYS.FEEDBACKS);
+    const savedChats = localStorage.getItem(STORAGE_KEYS.CHATS);
 
     state.items = savedItems ? JSON.parse(savedItems) : JSON.parse(JSON.stringify(INITIAL_ITEMS));
     state.claims = savedClaims ? JSON.parse(savedClaims) : JSON.parse(JSON.stringify(INITIAL_CLAIMS));
     state.notifications = savedNotifs ? JSON.parse(savedNotifs) : JSON.parse(JSON.stringify(INITIAL_NOTIFICATIONS));
     state.currentUser = savedUser ? JSON.parse(savedUser) : null;
     state.feedbacks = savedFeedbacks ? JSON.parse(savedFeedbacks) : [];
+    state.chats = savedChats ? JSON.parse(savedChats) : [];
   }
 
   function saveLocalState() {
@@ -220,6 +253,7 @@
     localStorage.setItem(STORAGE_KEYS.CLAIMS, JSON.stringify(state.claims));
     localStorage.setItem(STORAGE_KEYS.NOTIFS, JSON.stringify(state.notifications));
     localStorage.setItem(STORAGE_KEYS.FEEDBACKS, JSON.stringify(state.feedbacks));
+    localStorage.setItem(STORAGE_KEYS.CHATS, JSON.stringify(state.chats));
     if (state.currentUser) {
       localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(state.currentUser));
     } else {
@@ -502,6 +536,10 @@
       openAuthModal("login", "Đăng nhập hoặc tạo tài khoản để xem tin đã đăng và duyệt yêu cầu xác minh.");
       return;
     }
+    if (viewName === "chat" && !state.currentUser) {
+      openAuthModal("login", "Đăng nhập hoặc tạo tài khoản để nhắn tin kín và theo dõi cuộc trò chuyện của bạn.");
+      return;
+    }
     if (viewName === "admin" && (!state.currentUser || !state.currentUser.isAdmin)) {
       showToast("Bạn không có quyền truy cập trang Quản trị!", "warn");
       return;
@@ -521,6 +559,7 @@
     if (viewName === "profile") renderProfile();
     if (viewName === "admin") renderAdminView();
     if (viewName === "feedback") renderFeedbackList();
+    if (viewName === "chat") renderChatView();
     if (viewName === "report" && options.reportType) {
       setReportType(options.reportType);
     }
@@ -543,6 +582,10 @@
       loginBtn.classList.remove("hidden");
       accBtn.classList.add("hidden");
       adminOnlyEls.forEach((el) => el.classList.add("hidden"));
+      ["navChatBadge", "mobileChatBadge"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
       if (repLabel) repLabel.textContent = "Chưa đăng nhập (bấm Đăng tin sẽ mở khung Đăng nhập)";
       return;
     }
@@ -569,6 +612,19 @@
     } else {
       badge.classList.add("hidden");
     }
+
+    const myChats = getMyChats();
+    const unreadChats = myChats.reduce((sum, c) => sum + ((c.unreadBy && c.unreadBy[state.currentUser.id]) || 0), 0);
+    ["navChatBadge", "mobileChatBadge"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (unreadChats > 0) {
+        el.textContent = unreadChats;
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    });
   }
 
   /* ========================
@@ -1293,8 +1349,17 @@
       </div>
 
       <div style="background:#F8FAFC; border:1px solid var(--border); border-radius:10px; padding:12px 14px; font-size:0.88rem;">
-        <strong>🤝 Hướng dẫn liên hệ / Bàn giao an toàn:</strong>
-        <p style="color:var(--text-secondary); margin-top:3px;">${escapeHtml(item.handoverNote)}</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <strong>🤝 Hướng dẫn liên hệ / Bàn giao an toàn:</strong>
+            <p style="color:var(--text-secondary); margin-top:3px;">${escapeHtml(item.handoverNote)}</p>
+          </div>
+          ${
+            !isOwner && item.status !== "RETURNED"
+              ? `<button type="button" class="btn btn-primary btn-sm" id="startItemChatBtn">💬 Nhắn tin kín</button>`
+              : ""
+          }
+        </div>
       </div>
 
       ${actionHTML}
@@ -1302,6 +1367,17 @@
     `;
 
     openModal("Chi tiết tin đăng", bodyHTML);
+
+    const startItemChatBtn = document.getElementById("startItemChatBtn");
+    if (startItemChatBtn) {
+      startItemChatBtn.addEventListener("click", () => {
+        if (!state.currentUser) {
+          openAuthModal("login", "Đăng nhập hoặc tạo tài khoản để mở đoạn chat kín với người đăng tin này!");
+          return;
+        }
+        openOrCreateChat(item, item.authorId, item.authorName);
+      });
+    }
 
     const showClaimBtn = document.getElementById("showClaimFormBtn");
     if (showClaimBtn) {
@@ -1497,6 +1573,7 @@
                       : ""
                   }
                   ${isReturned ? `<span class="badge badge-returned">Đã hoàn tất trao trả an toàn</span>` : ""}
+                  <button type="button" class="btn btn-outline btn-sm" data-start-chat-item="${c.itemId}" data-chat-other-id="${c.claimantId}" data-chat-other-name="${escapeHtml(c.claimantName)}">💬 Nhắn tin kín</button>
                 </div>
               </div>
             `;
@@ -1517,6 +1594,9 @@
             </div>
             <p style="font-size:0.88rem; color:var(--text-secondary); margin-top:8px;"><strong>Thông tin xác minh bạn đã gửi:</strong> ${escapeHtml(c.answer)}</p>
             <p style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">Hẹn gặp: ${escapeHtml(c.meetingNote)}</p>
+            <div style="margin-top:10px;">
+              <button type="button" class="btn btn-outline btn-sm" data-start-chat-item="${c.itemId}" data-chat-other-id="${c.itemOwnerId}" data-chat-other-name="${escapeHtml((state.items.find((i) => i.id === c.itemId) || {}).authorName || "Người đăng tin")}">💬 Nhắn tin với người đăng</button>
+            </div>
           </div>
         `
           )
@@ -1838,6 +1918,343 @@
   }
 
   /* ========================
+     Private 1-on-1 Chat Module
+     ======================== */
+  function getMyChats() {
+    if (!state.currentUser) return [];
+    return state.chats
+      .filter((c) => Array.isArray(c.participants) && c.participants.includes(state.currentUser.id))
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  }
+
+  function buildChatId(itemId, uidA, uidB) {
+    const cleanItem = String(itemId || "general").replace(/[^a-zA-Z0-9_-]/g, "");
+    const pair = [String(uidA), String(uidB)].sort().join("_").replace(/[^a-zA-Z0-9_-]/g, "");
+    return `chat_${cleanItem}_${pair}`;
+  }
+
+  function getOtherParticipant(chat) {
+    const me = state.currentUser ? state.currentUser.id : "";
+    const otherId = (chat.participants || []).find((id) => id !== me) || me;
+    const otherName = (chat.participantNames && chat.participantNames[otherId]) || "Người dùng BACK2U";
+    return { id: otherId, name: otherName };
+  }
+
+  function formatChatTime(ts) {
+    if (!ts) return "";
+    try {
+      const d = new Date(ts);
+      const now = new Date();
+      const sameDay = d.toDateString() === now.toDateString();
+      if (sameDay) {
+        return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+      }
+      return d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+    } catch {
+      return "";
+    }
+  }
+
+  async function openOrCreateChat(item, otherId, otherName) {
+    const user = state.currentUser;
+    if (!user) {
+      openAuthModal("login", "Đăng nhập hoặc tạo tài khoản để nhắn tin kín trên BACK2U.");
+      return;
+    }
+    if (!otherId || otherId === user.id) {
+      showToast("Đây là tin đăng của chính bạn.", "info");
+      return;
+    }
+
+    const itemId = item ? item.id : "general";
+    const itemTitle = item ? item.title : "Trao đổi trên BACK2U";
+    const itemType = item ? item.type : "FOUND";
+    const chatId = buildChatId(itemId, user.id, otherId);
+
+    const existing = state.chats.find((c) => c.id === chatId);
+    if (!existing) {
+      const newChat = {
+        id: chatId,
+        itemId,
+        itemTitle,
+        itemType,
+        participants: [user.id, otherId],
+        participantNames: {
+          [user.id]: user.name,
+          [otherId]: otherName || "Người dùng BACK2U"
+        },
+        messages: [],
+        lastMessage: "",
+        lastSenderId: "",
+        unreadBy: {
+          [user.id]: 0,
+          [otherId]: 0
+        },
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+
+      if (useFirebase) {
+        try {
+          const ref = db.collection("chats").doc(chatId);
+          const snap = await ref.get();
+          if (!snap.exists) {
+            await ref.set(newChat);
+          }
+          if (!state.chats.some((c) => c.id === chatId)) {
+            state.chats.unshift(snap.exists ? { id: snap.id, ...snap.data() } : newChat);
+          }
+        } catch (err) {
+          console.error("Create chat error:", err);
+          showToast("Không thể mở đoạn chat: " + err.message, "warn");
+          return;
+        }
+      } else {
+        state.chats.unshift(newChat);
+        saveLocalState();
+      }
+    }
+
+    state.activeChatId = chatId;
+    closeModal();
+    switchView("chat");
+    const layout = document.getElementById("chatLayout");
+    if (layout) layout.classList.add("mobile-chat-open");
+    await markChatAsRead(chatId);
+  }
+
+  async function markChatAsRead(chatId) {
+    if (!state.currentUser || !chatId) return;
+    const chat = state.chats.find((c) => c.id === chatId);
+    if (!chat) return;
+    const myUnread = (chat.unreadBy && chat.unreadBy[state.currentUser.id]) || 0;
+    if (myUnread === 0) return;
+
+    if (useFirebase) {
+      try {
+        await db.collection("chats").doc(chatId).update({
+          [`unreadBy.${state.currentUser.id}`]: 0
+        });
+      } catch (err) {
+        console.warn("Mark chat read error:", err);
+      }
+    } else {
+      chat.unreadBy = chat.unreadBy || {};
+      chat.unreadBy[state.currentUser.id] = 0;
+      saveLocalState();
+      renderUserUI();
+      renderChatView();
+    }
+  }
+
+  async function sendChatMessage(chatId, text) {
+    const user = state.currentUser;
+    if (!user || !chatId || !text.trim()) return;
+    const chat = state.chats.find((c) => c.id === chatId);
+    if (!chat) return;
+
+    const cleanText = text.trim();
+    const other = getOtherParticipant(chat);
+    const msg = {
+      id: "msg_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+      senderId: user.id,
+      senderName: user.name,
+      text: cleanText,
+      createdAt: Date.now()
+    };
+
+    if (useFirebase) {
+      try {
+        await db.collection("chats").doc(chatId).update({
+          messages: firebase.firestore.FieldValue.arrayUnion(msg),
+          lastMessage: cleanText,
+          lastSenderId: user.id,
+          updatedAt: Date.now(),
+          [`unreadBy.${user.id}`]: 0,
+          [`unreadBy.${other.id}`]: firebase.firestore.FieldValue.increment(1)
+        });
+      } catch (err) {
+        console.error("Send message error:", err);
+        showToast("Gửi tin nhắn thất bại: " + err.message, "warn");
+      }
+    } else {
+      chat.messages = chat.messages || [];
+      chat.messages.push(msg);
+      chat.lastMessage = cleanText;
+      chat.lastSenderId = user.id;
+      chat.updatedAt = Date.now();
+      chat.unreadBy = chat.unreadBy || {};
+      chat.unreadBy[user.id] = 0;
+      chat.unreadBy[other.id] = (chat.unreadBy[other.id] || 0) + 1;
+      saveLocalState();
+      renderUserUI();
+      renderChatView();
+    }
+  }
+
+  function renderChatView() {
+    const sidebarList = document.getElementById("chatSidebarList");
+    const mainPane = document.getElementById("chatMainPane");
+    const countBadge = document.getElementById("chatTotalCount");
+    const layout = document.getElementById("chatLayout");
+    if (!sidebarList || !mainPane || !state.currentUser) return;
+
+    const myChats = getMyChats();
+    if (countBadge) countBadge.textContent = myChats.length;
+
+    if (myChats.length === 0) {
+      sidebarList.innerHTML = `
+        <div style="text-align:center; padding:28px 14px; color:var(--text-muted); font-size:0.86rem;">
+          <div style="font-size:1.8rem; margin-bottom:6px;">💬</div>
+          Bạn chưa có cuộc trò chuyện nào.<br/>
+          Mở một tin đăng và bấm <strong>“Nhắn tin kín”</strong> để bắt đầu!
+        </div>
+      `;
+      mainPane.innerHTML = `
+        <div class="chat-empty-pane">
+          <div style="font-size:2.4rem; margin-bottom:10px;">🔒</div>
+          <h3 style="color:var(--text-main); margin-bottom:6px;">Chưa có đoạn chat nào</h3>
+          <p style="font-size:0.88rem; max-width:340px; margin-bottom:16px;">Mọi đoạn chat giữa bạn và người đăng tin đều hoàn toàn kín đáo, chỉ 2 người tham gia mới nhìn thấy.</p>
+          <button type="button" class="btn btn-primary btn-sm" data-nav="find">🔎 Tra cứu tin đăng</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (!state.activeChatId || !myChats.some((c) => c.id === state.activeChatId)) {
+      state.activeChatId = myChats[0].id;
+    }
+
+    sidebarList.innerHTML = myChats
+      .map((chat) => {
+        const other = getOtherParticipant(chat);
+        const unread = (chat.unreadBy && chat.unreadBy[state.currentUser.id]) || 0;
+        const isActive = chat.id === state.activeChatId;
+        const preview = chat.lastMessage
+          ? (chat.lastSenderId === state.currentUser.id ? "Bạn: " : "") + chat.lastMessage
+          : "Bắt đầu cuộc trò chuyện...";
+        return `
+          <button type="button" class="chat-thread-item ${isActive ? "active" : ""}" data-select-chat="${chat.id}">
+            <div class="chat-avatar">${escapeHtml(getInitials(other.name))}</div>
+            <div class="chat-thread-meta">
+              <div class="chat-thread-top">
+                <span class="chat-thread-name">${escapeHtml(other.name)}</span>
+                ${
+                  unread > 0
+                    ? `<span class="notif-count">${unread}</span>`
+                    : `<span style="font-size:0.7rem; color:var(--text-muted); flex-shrink:0;">${formatChatTime(chat.updatedAt)}</span>`
+                }
+              </div>
+              <div class="chat-thread-item-title">${chat.itemType === "LOST" ? "🔴" : "🟢"} ${escapeHtml(chat.itemTitle)}</div>
+              <div class="chat-thread-preview" style="${unread > 0 ? "color:var(--text-main); font-weight:700;" : ""}">${escapeHtml(preview)}</div>
+            </div>
+          </button>
+        `;
+      })
+      .join("");
+
+    const activeChat = myChats.find((c) => c.id === state.activeChatId);
+    if (!activeChat) return;
+
+    const other = getOtherParticipant(activeChat);
+    const messages = activeChat.messages || [];
+
+    // Preserve draft text if re-rendering due to incoming snapshot
+    const prevInput = document.getElementById("chatMessageInput");
+    const prevDraft = prevInput && prevInput.getAttribute("data-chat-id") === activeChat.id ? prevInput.value : "";
+
+    const messagesHTML =
+      messages.length === 0
+        ? `
+          <div style="margin:auto; text-align:center; color:var(--text-muted); font-size:0.86rem; max-width:340px;">
+            <div style="font-size:1.8rem; margin-bottom:6px;">🔒</div>
+            Đây là đoạn chat kín giữa bạn và <strong>${escapeHtml(other.name)}</strong> về món đồ <em>“${escapeHtml(activeChat.itemTitle)}”</em>. Hãy gửi lời chào để xác minh và hẹn trao trả!
+          </div>
+        `
+        : messages
+            .map((m) => {
+              const isMe = m.senderId === state.currentUser.id;
+              return `
+                <div class="chat-bubble-row ${isMe ? "me" : "other"}">
+                  <div class="chat-bubble">${escapeHtml(m.text)}</div>
+                  <span class="chat-bubble-time">${isMe ? "Bạn" : escapeHtml(m.senderName || other.name)} · ${formatChatTime(m.createdAt)}</span>
+                </div>
+              `;
+            })
+            .join("");
+
+    mainPane.innerHTML = `
+      <div class="chat-main-head">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <button type="button" class="btn btn-outline btn-sm chat-mobile-back" id="chatBackToListBtn">← Danh sách</button>
+          <div class="chat-avatar">${escapeHtml(getInitials(other.name))}</div>
+          <div style="min-width:0;">
+            <div style="font-weight:800; font-size:0.96rem;">${escapeHtml(other.name)}</div>
+            <div style="font-size:0.78rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              🔒 Đoạn chat kín · ${escapeHtml(activeChat.itemTitle)}
+            </div>
+          </div>
+        </div>
+        ${
+          activeChat.itemId && activeChat.itemId !== "general"
+            ? `<button type="button" class="btn btn-outline btn-sm" data-open-item="${activeChat.itemId}">Xem tin gốc</button>`
+            : ""
+        }
+      </div>
+
+      <div class="chat-messages" id="chatMessagesBox">${messagesHTML}</div>
+
+      <div class="chat-safety-bar">
+        <span>ℹ️</span>
+        <span>Hẹn trao trả tại nơi công cộng trong khuôn viên ULIS (sảnh Nhà B2, Sunwah, căng tin...) để đảm bảo an toàn.</span>
+      </div>
+
+      <form class="chat-input-form" id="chatMessageForm">
+        <input
+          type="text"
+          id="chatMessageInput"
+          data-chat-id="${activeChat.id}"
+          class="form-control"
+          placeholder="Nhập tin nhắn kín cho ${escapeHtml(other.name)}..."
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn btn-primary btn-sm" style="padding:0 20px;">Gửi</button>
+      </form>
+    `;
+
+    const msgBox = document.getElementById("chatMessagesBox");
+    if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+
+    const inputEl = document.getElementById("chatMessageInput");
+    if (inputEl && prevDraft) {
+      inputEl.value = prevDraft;
+      inputEl.focus();
+    }
+
+    const backBtn = document.getElementById("chatBackToListBtn");
+    if (backBtn && layout) {
+      backBtn.addEventListener("click", () => layout.classList.remove("mobile-chat-open"));
+    }
+
+    const chatForm = document.getElementById("chatMessageForm");
+    if (chatForm) {
+      chatForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = inputEl.value.trim();
+        if (!text) return;
+        inputEl.value = "";
+        await sendChatMessage(activeChat.id, text);
+        const refreshedInput = document.getElementById("chatMessageInput");
+        if (refreshedInput) refreshedInput.focus();
+      });
+    }
+
+    // Clear unread when actively viewing this thread
+    markChatAsRead(activeChat.id);
+  }
+
+  /* ========================
      Master Render & Events
      ======================== */
   function renderAll() {
@@ -1849,6 +2266,7 @@
     if (state.currentView === "map") renderFullMap();
     if (state.currentView === "profile") renderProfile();
     if (state.currentView === "admin") renderAdminView();
+    if (state.currentView === "chat") renderChatView();
   }
 
   function bindEvents() {
@@ -1900,6 +2318,26 @@
           claimActionBtn.getAttribute("data-claim-id"),
           claimActionBtn.getAttribute("data-claim-action")
         );
+        return;
+      }
+
+      const selectChatBtn = e.target.closest("[data-select-chat]");
+      if (selectChatBtn) {
+        state.activeChatId = selectChatBtn.getAttribute("data-select-chat");
+        const layout = document.getElementById("chatLayout");
+        if (layout) layout.classList.add("mobile-chat-open");
+        renderChatView();
+        markChatAsRead(state.activeChatId);
+        return;
+      }
+
+      const startChatBtn = e.target.closest("[data-start-chat-item]");
+      if (startChatBtn) {
+        const itemId = startChatBtn.getAttribute("data-start-chat-item");
+        const otherId = startChatBtn.getAttribute("data-chat-other-id");
+        const otherName = startChatBtn.getAttribute("data-chat-other-name");
+        const item = state.items.find((i) => i.id === itemId) || { id: itemId, title: "Trao đổi đồ thất lạc", type: "FOUND" };
+        openOrCreateChat(item, otherId, otherName);
         return;
       }
 
