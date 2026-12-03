@@ -459,10 +459,28 @@
       overflow-wrap: break-word;
     }
     .form-control,
-    input, select, textarea {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select, textarea {
       max-width: 100% !important;
       width: 100%;
       box-sizing: border-box;
+    }
+    .checkbox-row {
+      display: flex !important;
+      align-items: flex-start !important;
+      gap: 10px !important;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 18px !important;
+      height: 18px !important;
+      min-width: 18px !important;
+      max-width: 18px !important;
+      flex-shrink: 0 !important;
+      margin-top: 2px;
+    }
+    .checkbox-row span {
+      flex: 1;
+      min-width: 0;
     }
     @media (max-width: 768px) {
       .container {
