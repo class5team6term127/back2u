@@ -610,7 +610,7 @@
     const grid = document.getElementById("homeRecentGrid");
     const recent = [...state.items].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 6);
     if (recent.length === 0) {
-      grid.innerHTML = `<p style="color:var(--text-muted); grid-column:1/-1; text-align:center; padding:24px 0;">Chưa có tin đăng nào. Hãy là người đầu tiên đăng tin hoặc bấm "Nạp tin mẫu" ở thanh trên cùng!</p>`;
+      grid.innerHTML = `<p style="color:var(--text-muted); grid-column:1/-1; text-align:center; padding:24px 0;">Chưa có tin đăng nào. Hãy bấm "Đăng tin" để chia sẻ thông tin đồ thất lạc hoặc đồ nhặt được tại ULIS!</p>`;
       return;
     }
     grid.innerHTML = recent.map(createItemCardHTML).join("");
@@ -1861,7 +1861,7 @@
     document.getElementById("logoutBtn").addEventListener("click", handleLogout);
     document.getElementById("openDemoGuideBtn").addEventListener("click", openDemoGuideModal);
     document.getElementById("homeOpenGuideBtn").addEventListener("click", openDemoGuideModal);
-    document.getElementById("seedDataBtn").addEventListener("click", seedSampleData);
+    const seedBtn = document.getElementById("seedDataBtn"); if (seedBtn) seedBtn.addEventListener("click", seedSampleData);
 
     document.getElementById("hamburgerBtn").addEventListener("click", () => {
       document.getElementById("mobileMenu").classList.toggle("open");

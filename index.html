@@ -4,11 +4,63 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BACK2U – Nền tảng Lost &amp; Found cho cộng đồng ULIS</title>
-  <meta name="description" content="BACK2U – Lost something? Found a connection! Nền tảng tập trung kết nối người làm mất đồ và người nhặt được đồ trong cộng đồng sinh viên ULIS." />
+  <meta name="description" content="BACK2U – Every lost thing finds its way home. Nền tảng tập trung kết nối người làm mất đồ và người nhặt được đồ trong cộng đồng sinh viên ULIS." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Cân chỉnh khoảng cách dòng cho chữ in hoa có dấu tiếng Việt */
+    .closing-cta h2 {
+      line-height: 1.45 !important;
+      letter-spacing: 0.01em;
+    }
+    .display-title {
+      line-height: 1.32 !important;
+    }
+    .hero-title {
+      line-height: 1.24 !important;
+    }
+    /* Khung Video hướng dẫn 16:9 */
+    .video-guide-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(15, 29, 64, 0.92), rgba(34, 60, 119, 0.85));
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: #FFFFFF;
+    }
+    .video-guide-frame iframe,
+    .video-guide-frame video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      object-fit: cover;
+    }
+    .video-play-badge {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 12px;
+      backdrop-filter: blur(6px);
+    }
+  </style>
 </head>
 <body>
 
@@ -21,7 +73,6 @@
       </div>
       <div class="demo-ribbon-actions">
         <button type="button" class="demo-mini-btn" id="openDemoGuideBtn">Hướng dẫn sử dụng</button>
-        <button type="button" class="demo-mini-btn" id="seedDataBtn" title="Nạp 10 tin mẫu ULIS để demo">Nạp tin mẫu</button>
       </div>
     </div>
   </div>
@@ -36,7 +87,7 @@
       <nav aria-label="Điều hướng chính">
         <ul class="nav-links">
           <li><button type="button" class="nav-btn active" data-nav="home">Trang chủ</button></li>
-          <li><button type="button" class="nav-btn" data-nav="find">Tìm đồ</button></li>
+          <li><button type="button" class="nav-btn" data-nav="find">Tra cứu tin</button></li>
           <li><button type="button" class="nav-btn" data-nav="map">Bản đồ</button></li>
           <li><button type="button" class="nav-btn" data-nav="report">Đăng tin</button></li>
           <li><button type="button" class="nav-btn" data-scroll="how-it-works">Cách hoạt động</button></li>
@@ -65,7 +116,7 @@
 
     <div class="mobile-menu" id="mobileMenu">
       <button type="button" class="nav-btn" data-nav="home">Trang chủ</button>
-      <button type="button" class="nav-btn" data-nav="find">Tìm đồ</button>
+      <button type="button" class="nav-btn" data-nav="find">Tra cứu tin</button>
       <button type="button" class="nav-btn" data-nav="map">Bản đồ ULIS</button>
       <button type="button" class="nav-btn" data-nav="report">Đăng tin Lost / Found</button>
       <button type="button" class="nav-btn" data-scroll="how-it-works">Cách hoạt động</button>
@@ -87,7 +138,7 @@
           <div>
             <div class="hero-slogan">
               <span>✨</span>
-              <span>Lost something? Found a connection!</span>
+              <span>Every lost thing finds its way home</span>
             </div>
             <h1 class="hero-title">MẤT ĐỒ Ở ULIS?<br/><span>TÌM NGAY TẠI BACK2U.</span></h1>
             <p class="hero-subtitle">
@@ -152,7 +203,7 @@
 
               <div class="hero-match-banner">
                 <div>
-                  <strong>Gợi ý khớp tin (Minh họa):</strong> Cùng <em>Thiết bị điện tử</em> tại <em>Nhà B2</em>. Bấm để thử luồng xác minh!
+                  <strong>Gợi ý khớp tin tự động:</strong> Cùng <em>Thiết bị điện tử</em> tại <em>Nhà B2</em>. Bấm để xem chi tiết!
                 </div>
                 <button type="button" class="btn btn-white btn-sm" data-open-item="item-101">Thử ngay</button>
               </div>
@@ -168,13 +219,13 @@
           <div class="marquee-item">SEARCH SMARTER <span class="marquee-star">✦</span></div>
           <div class="marquee-item">CONNECT EASIER <span class="marquee-star">✦</span></div>
           <div class="marquee-item">RETURN SAFER <span class="marquee-star">✦</span></div>
-          <div class="marquee-item">LOST SOMETHING? FOUND A CONNECTION! <span class="marquee-star">✦</span></div>
+          <div class="marquee-item">EVERY LOST THING FINDS ITS WAY HOME <span class="marquee-star">✦</span></div>
           <!-- Duplicate for seamless loop -->
           <div class="marquee-item">FIND FASTER <span class="marquee-star">✦</span></div>
           <div class="marquee-item">SEARCH SMARTER <span class="marquee-star">✦</span></div>
           <div class="marquee-item">CONNECT EASIER <span class="marquee-star">✦</span></div>
           <div class="marquee-item">RETURN SAFER <span class="marquee-star">✦</span></div>
-          <div class="marquee-item">LOST SOMETHING? FOUND A CONNECTION! <span class="marquee-star">✦</span></div>
+          <div class="marquee-item">EVERY LOST THING FINDS ITS WAY HOME <span class="marquee-star">✦</span></div>
         </div>
       </div>
 
@@ -375,21 +426,41 @@
               </div>
             </div>
 
-            <div class="demo-walkthrough-box">
+            <div class="demo-walkthrough-box" id="video-guide-section">
               <div>
-                <span class="eyebrow on-dark" style="margin-bottom:10px;">🎬 Kịch bản Demo 60 giây</span>
-                <h3 style="font-size:1.35rem; font-weight:900; margin-bottom:8px;">THỬ NGAY TÌNH HUỐNG MẪU: AIRPODS TẠI NHÀ B2</h3>
-                <p style="color:#D7E3FC; font-size:0.92rem; margin-bottom:18px;">Chạy thử trọn vẹn luồng Lost → Found → Match → Verify → Returned ngay trên hệ thống BACK2U.</p>
+                <span class="eyebrow on-dark" style="margin-bottom:10px;">🎬 Video hướng dẫn trực quan</span>
+                <h3 style="font-size:1.35rem; font-weight:900; line-height:1.32; margin-bottom:10px;">XEM CÁCH SỬ DỤNG BACK2U CHỈ TRONG 60 GIÂY</h3>
+                <p style="color:#D7E3FC; font-size:0.92rem; margin-bottom:16px;">
+                  Video tình huống thực tế khi thất lạc đồ tại ULIS và hướng dẫn từng bước: Tra cứu tin, xem Bản đồ khuôn viên, Đăng tin mới và Xác minh trao trả an toàn.
+                </p>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-white btn-sm" data-open-item="item-101">Mở tin AirPods Nhà B2</button>
-                  <button type="button" class="btn btn-glass btn-sm" id="homeOpenGuideBtn">Xem hướng dẫn chi tiết</button>
+                  <button type="button" class="btn btn-white btn-sm" data-nav="report">+ Thử đăng tin ngay</button>
+                  <button type="button" class="btn btn-glass btn-sm" id="homeOpenGuideBtn">Đọc hướng dẫn nhanh</button>
                 </div>
               </div>
-              <div class="demo-steps-mini">
-                <div><strong>B1.</strong><span>Tìm từ khóa “AirPods” tại Nhà B2.</span></div>
-                <div><strong>B2.</strong><span>Mở tin Found → bấm “Tôi nghĩ đây là đồ của mình”.</span></div>
-                <div><strong>B3.</strong><span>Nhập đặc điểm bí mật (sticker con mèo trong nắp hộp) để gửi xác minh.</span></div>
-                <div><strong>B4.</strong><span>Chủ bài đăng vào <strong>Tài khoản</strong> để duyệt &amp; chuyển sang <strong>RETURNED</strong>.</span></div>
+
+              <!-- KHUNG NHÚNG VIDEO: Khi quay xong, bỏ comment thẻ <iframe> (YouTube) hoặc <video> (MP4) bên dưới -->
+              <div class="video-guide-frame" id="guideVideoBox">
+                <!--
+                CÁCH 1 - Nhúng link YouTube (thay MA_VIDEO_YOUTUBE bằng ID video của nhóm):
+                <iframe
+                  src="https://www.youtube.com/embed/MA_VIDEO_YOUTUBE"
+                  title="Video hướng dẫn sử dụng BACK2U"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen>
+                </iframe>
+                -->
+                <!--
+                CÁCH 2 - Dùng file MP4 để trong thư mục assets/video-huong-dan.mp4:
+                <video controls playsinline poster="assets/video-poster.jpg">
+                  <source src="assets/video-huong-dan.mp4" type="video/mp4" />
+                </video>
+                -->
+                <div class="video-play-badge">▶</div>
+                <strong style="font-size:1rem; margin-bottom:4px;">Video hướng dẫn sử dụng BACK2U</strong>
+                <span style="font-size:0.82rem; color:#CBD9F5; max-width:280px;">
+                  Tình huống thất lạc đồ tại ULIS &amp; hướng dẫn thao tác chi tiết (đang cập nhật link video)
+                </span>
               </div>
             </div>
           </div>
@@ -544,7 +615,7 @@
         <div class="container">
           <h2>ĐỪNG ĐỂ ĐỒ THẤT LẠC TRÔI QUA.<br/>BẮT ĐẦU KẾT NỐI NGAY CÙNG BACK2U.</h2>
           <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" data-nav="find">🔎 Bắt đầu tìm đồ</button>
+            <button type="button" class="btn btn-primary" data-nav="find">🔎 Tra cứu tin ngay</button>
             <button type="button" class="btn btn-outline" data-nav="report">+ Đăng tin Lost / Found</button>
           </div>
         </div>
@@ -840,7 +911,7 @@
         <div class="container">
           <span class="eyebrow on-dark">Nhóm 122 · Học phần FLF1007</span>
           <h1 class="display-title on-dark">VỀ DỰ ÁN ULIS BACK2U</h1>
-          <p class="section-desc on-dark">“Lost something? Found a connection!” – Nền tảng kết nối đồ thất lạc xây dựng bởi sinh viên, vì cộng đồng sinh viên ULIS.</p>
+          <p class="section-desc on-dark">“Every lost thing finds its way home.” – Nền tảng kết nối đồ thất lạc xây dựng bởi sinh viên, vì cộng đồng sinh viên ULIS.</p>
         </div>
       </div>
 
@@ -918,7 +989,7 @@
         <div>
           <img src="assets/logo.svg" alt="BACK2U Logo" style="height:42px; margin-bottom:14px;" />
           <p style="font-size:0.88rem; color:#C7D8FA; line-height:1.65;">
-            Lost something? Found a connection! Nền tảng Lost &amp; Found tập trung dành cho cộng đồng sinh viên Trường Đại học Ngoại ngữ – ĐHQGHN (ULIS).
+            Every lost thing finds its way home. Nền tảng Lost &amp; Found tập trung dành cho cộng đồng sinh viên Trường Đại học Ngoại ngữ – ĐHQGHN (ULIS).
           </p>
         </div>
 
@@ -926,7 +997,7 @@
           <div class="footer-title">Điều hướng</div>
           <ul class="footer-links">
             <li><button type="button" data-nav="home">Trang chủ</button></li>
-            <li><button type="button" data-nav="find">Tìm đồ thất lạc</button></li>
+            <li><button type="button" data-nav="find">Tra cứu tin đăng</button></li>
             <li><button type="button" data-nav="map">Bản đồ ULIS</button></li>
             <li><button type="button" data-nav="report">Đăng tin Lost / Found</button></li>
           </ul>
