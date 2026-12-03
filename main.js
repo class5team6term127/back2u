@@ -135,7 +135,8 @@
             let profile = {
               id: fbUser.uid,
               name: fbUser.displayName || fbUser.email.split("@")[0],
-              faculty: "Sinh viên ULIS",
+              userType: "Sinh viên ULIS",
+              faculty: "",
               email: fbUser.email,
               isAdmin: SUPER_ADMIN_EMAILS.includes((fbUser.email || "").toLowerCase())
             };
@@ -144,7 +145,8 @@
               if (doc.exists) {
                 const d = doc.data();
                 profile.name = d.name || profile.name;
-                profile.faculty = d.faculty || profile.faculty;
+                profile.userType = d.userType || profile.userType;
+                profile.faculty = d.faculty || "";
                 if (d.role === "admin") profile.isAdmin = true;
               }
             } catch (err) {
@@ -284,9 +286,19 @@
             <input type="text" id="regName" class="form-control" required placeholder="VD: Nguyễn Minh Anh" />
           </div>
           <div class="form-field">
-            <label for="regFaculty">Khoa / Đơn vị tại ULIS</label>
-            <input type="text" id="regFaculty" class="form-control" placeholder="VD: Khoa Tiếng Anh, K58..." />
+            <label for="regUserType">Vai trò *</label>
+            <select id="regUserType" class="form-control" required>
+              <option value="Sinh viên ULIS">Sinh viên ULIS</option>
+              <option value="Giảng viên ULIS">Giảng viên ULIS</option>
+              <option value="Sinh viên trường ngoài">Sinh viên trường ngoài</option>
+              <option value="Giảng viên trường ngoài">Giảng viên trường ngoài</option>
+              <option value="Khách / Người ngoài trường">Khách / Người ngoài trường</option>
+            </select>
           </div>
+        </div>
+        <div class="form-field">
+          <label for="regFaculty">Khoa / Trường / Đơn vị (không bắt buộc)</label>
+          <input type="text" id="regFaculty" class="form-control" placeholder="VD: Khoa Tiếng Anh ULIS, ĐH SPHN, ĐH Kinh tế..." />
         </div>
         <div class="form-field">
           <label for="regEmail">Email *</label>
@@ -360,7 +372,8 @@
           name: found.name,
           shortName: getShortName(found.name),
           initials: getInitials(found.name),
-          faculty: found.faculty,
+          userType: found.userType || "Sinh viên ULIS",
+          faculty: found.faculty || "",
           email: found.email,
           isAdmin: SUPER_ADMIN_EMAILS.includes(found.email.toLowerCase())
         };
@@ -375,7 +388,8 @@
       e.preventDefault();
       errBox.classList.add("hidden");
       const name = document.getElementById("regName").value.trim();
-      const faculty = document.getElementById("regFaculty").value.trim() || "Sinh viên ULIS";
+      const userType = document.getElementById("regUserType").value;
+      const faculty = document.getElementById("regFaculty").value.trim();
       const email = document.getElementById("regEmail").value.trim().toLowerCase();
       const password = document.getElementById("regPassword").value;
 
@@ -388,6 +402,7 @@
           await cred.user.updateProfile({ displayName: name });
           await db.collection("users").doc(cred.user.uid).set({
             name,
+            userType,
             faculty,
             email,
             role: SUPER_ADMIN_EMAILS.includes(email) ? "admin" : "user",
@@ -415,6 +430,7 @@
         const newUser = {
           id: "u_" + Date.now(),
           name,
+          userType,
           faculty,
           email,
           password
@@ -426,6 +442,7 @@
           name: newUser.name,
           shortName: getShortName(newUser.name),
           initials: getInitials(newUser.name),
+          userType: newUser.userType,
           faculty: newUser.faculty,
           email: newUser.email,
           isAdmin: SUPER_ADMIN_EMAILS.includes(newUser.email.toLowerCase())
@@ -1054,6 +1071,7 @@
       status: type,
       authorId: user.id,
       authorName: user.name,
+      authorRole: user.userType || "Sinh viên ULIS",
       imageData: state.uploadedImageData || "",
       isDemo: false,
       createdAt: Date.now()
@@ -1260,7 +1278,7 @@
             <div><strong>Danh mục:</strong> ${escapeHtml(item.category)}</div>
             <div><strong>Khu vực ULIS:</strong> 📍 ${escapeHtml(item.areaName)}</div>
             <div><strong>Thời gian:</strong> 🕒 ${escapeHtml(item.timeText || item.date)} (${escapeHtml(item.date)})</div>
-            <div><strong>Người đăng:</strong> 👤 ${escapeHtml(item.authorName)}</div>
+            <div><strong>Người đăng:</strong> 👤 ${escapeHtml(item.authorName)} ${item.authorRole ? `<span class="badge badge-neutral" style="margin-left:4px;">${escapeHtml(item.authorRole)}</span>` : ""}</div>
           </div>
         </div>
       </div>
@@ -1403,7 +1421,8 @@
 
     document.getElementById("profileAvatarLg").textContent = user.initials;
     document.getElementById("profileName").textContent = user.name;
-    document.getElementById("profileMeta").textContent = user.faculty;
+    const roleText = user.userType || "Sinh viên ULIS";
+    document.getElementById("profileMeta").textContent = user.faculty ? `${roleText} · ${user.faculty}` : roleText;
     document.getElementById("profileEmail").textContent = user.email;
 
     const myPosts = state.items.filter((i) => i.authorId === user.id);
@@ -1571,13 +1590,16 @@
       return;
     }
     wrap.innerHTML =
-      `<div style="font-size:0.82rem; font-weight:700; color:var(--text-muted);">Phản hồi gần đây từ sinh viên trải nghiệm:</div>` +
+      `<div style="font-size:0.82rem; font-weight:700; color:var(--text-muted);">Góp ý gần đây từ cộng đồng:</div>` +
       state.feedbacks
         .map(
           (f) => `
         <div class="feedback-item-card">
-          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-            <strong>${escapeHtml(f.name)}</strong>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+            <div>
+              <strong>${escapeHtml(f.name)}</strong>
+              ${f.userType ? `<span class="badge badge-neutral" style="margin-left:6px;">${escapeHtml(f.userType)}</span>` : ""}
+            </div>
             <span class="badge badge-matched">${escapeHtml(f.rating)}</span>
           </div>
           <div style="font-size:0.8rem; color:var(--brand); margin-bottom:4px;">Đánh giá hữu ích: ${escapeHtml(f.usefulness)}</div>
@@ -1662,19 +1684,44 @@
           </div>
         </div>
       `).join("");
+    } else if (adminState.tab === "feedbacks") {
+      const snap = await db.collection("feedbacks").orderBy("createdAt", "desc").get();
+      const feedbacks = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (feedbacks.length === 0) {
+        content.innerHTML = `<div class="form-card"><p>Chưa có góp ý nào từ người dùng.</p></div>`;
+        return;
+      }
+      content.innerHTML = feedbacks.map((f) => `
+        <div class="claim-card" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:220px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+              <strong>${escapeHtml(f.name || "Ẩn danh")}</strong>
+              ${f.userType ? `<span class="badge badge-neutral">${escapeHtml(f.userType)}</span>` : ""}
+              <span class="badge badge-matched">${escapeHtml(f.rating || "")}</span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--brand); margin-bottom:4px;">Mức độ hữu ích: ${escapeHtml(f.usefulness || "")}</div>
+            <p style="font-size:0.9rem; color:var(--text-secondary);">${escapeHtml(f.comment)}</p>
+          </div>
+          <div>
+            <button type="button" class="btn btn-outline btn-sm" data-admin-delete-feedback="${f.id}">🗑️ Xóa góp ý</button>
+          </div>
+        </div>
+      `).join("");
     } else if (adminState.tab === "users") {
       const snap = await db.collection("users").get();
       const users = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       content.innerHTML = users.map((u) => {
         const isSuper = SUPER_ADMIN_EMAILS.includes((u.email || "").toLowerCase());
         const isAdmin = isSuper || u.role === "admin";
+        const uType = u.userType || "Sinh viên ULIS";
         return `
           <div class="claim-card" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
             <div>
               <strong>${escapeHtml(u.name || "Chưa đặt tên")}</strong>
-              ${isAdmin ? `<span class="badge badge-found" style="margin-left:6px;">ADMIN</span>` : `<span class="badge badge-neutral" style="margin-left:6px;">Thành viên</span>`}
+              <span class="badge badge-neutral" style="margin-left:6px;">${escapeHtml(uType)}</span>
+              ${isAdmin ? `<span class="badge badge-found" style="margin-left:4px;">ADMIN</span>` : ""}
               <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">
-                ${escapeHtml(u.email)} · ${escapeHtml(u.faculty || "ULIS")}
+                ${escapeHtml(u.email)}${u.faculty ? " · " + escapeHtml(u.faculty) : ""}
               </div>
             </div>
             <div>
@@ -1783,6 +1830,18 @@
           showToast("Đã đánh dấu xử lý báo cáo!", "info");
           renderAdminView();
         });
+        return;
+      }
+
+      const delFeedbackBtn = e.target.closest("[data-admin-delete-feedback]");
+      if (delFeedbackBtn) {
+        const id = delFeedbackBtn.getAttribute("data-admin-delete-feedback");
+        if (confirm("Bạn chắc chắn muốn xóa góp ý này?")) {
+          db.collection("feedbacks").doc(id).delete().then(() => {
+            showToast("Đã xóa góp ý!", "info");
+            renderAdminView();
+          });
+        }
         return;
       }
 
@@ -1919,8 +1978,11 @@
 
     document.getElementById("feedbackForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const fbUserTypeEl = document.getElementById("fbUserType");
+      const fbUserType = fbUserTypeEl ? fbUserTypeEl.value : (state.currentUser ? state.currentUser.userType : "Sinh viên ULIS");
       const fb = {
-        name: document.getElementById("fbName").value.trim() || (state.currentUser ? state.currentUser.name : "Sinh viên ULIS"),
+        name: document.getElementById("fbName").value.trim() || (state.currentUser ? state.currentUser.name : fbUserType),
+        userType: fbUserType,
         rating: document.getElementById("fbRating").value,
         usefulness: document.getElementById("fbUsefulness").value,
         comment: document.getElementById("fbComment").value.trim(),

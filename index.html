@@ -41,7 +41,8 @@
           <li><button type="button" class="nav-btn" data-nav="report">Đăng tin</button></li>
           <li><button type="button" class="nav-btn" data-scroll="how-it-works">Cách hoạt động</button></li>
           <li><button type="button" class="nav-btn" data-nav="about">Về dự án</button></li>
-          <li class="hidden" data-admin-only><button type="button" class="nav-btn" id="navAdminBtn" data-nav="admin">Quản trị</button></li>
+          <li><button type="button" class="nav-btn" data-scroll="community-section">Góp ý</button></li>
+          <li class="hidden" data-admin-only><button type="button" class="nav-btn" id="navAdminBtn" data-nav="admin">🛡️ Quản trị</button></li>
         </ul>
       </nav>
 
@@ -69,6 +70,7 @@
       <button type="button" class="nav-btn" data-nav="report">Đăng tin Lost / Found</button>
       <button type="button" class="nav-btn" data-scroll="how-it-works">Cách hoạt động</button>
       <button type="button" class="nav-btn" data-nav="about">Về dự án BACK2U</button>
+      <button type="button" class="nav-btn" data-scroll="community-section">💬 Góp ý &amp; Phản hồi</button>
       <button type="button" class="nav-btn" data-nav="profile">Tài khoản &amp; Xác minh</button>
       <button type="button" class="nav-btn hidden" data-nav="admin" data-admin-only>🛡️ Quản trị viên</button>
     </div>
@@ -480,19 +482,31 @@
 
               <!-- Phản hồi người dùng trung thực -->
               <div class="form-card" style="background:var(--bg);">
-                <span class="eyebrow" style="margin-bottom:8px;">Đánh giá trải nghiệm</span>
-                <h3 style="font-size:1.18rem; font-weight:800; margin-bottom:8px;">Gửi phản hồi về BACK2U</h3>
+                <span class="eyebrow" style="margin-bottom:8px;">Hòm thư góp ý &amp; Đánh giá</span>
+                <h3 style="font-size:1.18rem; font-weight:800; margin-bottom:8px;">Gửi góp ý cho BACK2U</h3>
 
                 <div class="feedback-status-box">
-                  <strong>Cam kết minh bạch:</strong> BACK2U đang ở giai đoạn thử nghiệm prototype nên chưa đăng tải lời chứng thực đại diện. Đánh giá chính thức sẽ chỉ được tổng hợp từ phản hồi thật có sự đồng ý của người dùng.
+                  <strong>Lắng nghe mọi ý kiến:</strong> Dù bạn là sinh viên, giảng viên ULIS hay khách từ trường ngoài tới khuôn viên ULIS, mọi góp ý của bạn đều giúp BACK2U hoàn thiện hơn mỗi ngày.
                 </div>
 
                 <form id="feedbackForm">
                   <div class="form-row">
                     <div class="form-field">
                       <label for="fbName">Tên / Biệt danh</label>
-                      <input type="text" id="fbName" class="form-control" placeholder="VD: Sinh viên K58" />
+                      <input type="text" id="fbName" class="form-control" placeholder="VD: Minh Anh, Giảng viên..." />
                     </div>
+                    <div class="form-field">
+                      <label for="fbUserType">Vai trò của bạn *</label>
+                      <select id="fbUserType" class="form-control" required>
+                        <option value="Sinh viên ULIS">Sinh viên ULIS</option>
+                        <option value="Giảng viên ULIS">Giảng viên ULIS</option>
+                        <option value="Sinh viên trường ngoài">Sinh viên trường ngoài</option>
+                        <option value="Giảng viên trường ngoài">Giảng viên trường ngoài</option>
+                        <option value="Khách / Người ngoài trường">Khách / Người ngoài trường</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="form-row">
                     <div class="form-field">
                       <label for="fbRating">Mức độ dễ sử dụng *</label>
                       <select id="fbRating" class="form-control" required>
@@ -502,20 +516,20 @@
                         <option value="2/5 – Cần cải thiện">2/5 – Cần cải thiện</option>
                       </select>
                     </div>
+                    <div class="form-field">
+                      <label for="fbUsefulness">Mức độ hữu ích *</label>
+                      <select id="fbUsefulness" class="form-control" required>
+                        <option value="Rất hữu ích">Rất hữu ích</option>
+                        <option value="Hữu ích">Hữu ích</option>
+                        <option value="Cần bổ sung thêm tính năng">Cần bổ sung thêm tính năng</option>
+                      </select>
+                    </div>
                   </div>
                   <div class="form-field">
-                    <label for="fbUsefulness">Mức độ hữu ích với sinh viên ULIS *</label>
-                    <select id="fbUsefulness" class="form-control" required>
-                      <option value="Rất hữu ích">Rất hữu ích</option>
-                      <option value="Hữu ích">Hữu ích</option>
-                      <option value="Cần bổ sung thêm tính năng">Cần bổ sung thêm tính năng</option>
-                    </select>
+                    <label for="fbComment">Nội dung góp ý / Đề xuất cải thiện *</label>
+                    <textarea id="fbComment" class="form-control" rows="3" required placeholder="Bạn muốn góp ý tính năng nào, báo lỗi hay chia sẻ trải nghiệm gì?"></textarea>
                   </div>
-                  <div class="form-field">
-                    <label for="fbComment">Đề xuất cải thiện của bạn *</label>
-                    <textarea id="fbComment" class="form-control" rows="2" required placeholder="Bạn thích điểm nào hoặc muốn BACK2U cải thiện gì?"></textarea>
-                  </div>
-                  <button type="submit" class="btn btn-outline" style="width:100%;">Gửi phản hồi trải nghiệm</button>
+                  <button type="submit" class="btn btn-primary" style="width:100%;">💬 Gửi góp ý ngay</button>
                 </form>
 
                 <div id="feedbackListWrap" class="submitted-feedback-list"></div>
@@ -888,6 +902,7 @@
         <div class="profile-tabs" style="margin-bottom:20px;">
           <button type="button" class="pill-btn active" data-admin-tab="items">📋 Tất cả tin đăng</button>
           <button type="button" class="pill-btn" data-admin-tab="reports">🚩 Báo cáo tin sai</button>
+          <button type="button" class="pill-btn" data-admin-tab="feedbacks">💬 Góp ý người dùng</button>
           <button type="button" class="pill-btn" data-admin-tab="users">👥 Cấp quyền Admin</button>
         </div>
 
