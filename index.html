@@ -438,11 +438,36 @@
     }
     html, body {
       max-width: 100%;
-      overflow-x: hidden !important;
+      overflow-x: clip !important;
     }
-    main, .site-header, .site-footer, .demo-ribbon, .view-section {
+    main, .site-footer, .demo-ribbon, .view-section {
       max-width: 100%;
       overflow-x: clip;
+    }
+    /* Ghim thanh menu chạy theo khi cuộn trang (Sticky Header) */
+    .site-header {
+      position: -webkit-sticky !important;
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 500 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow: visible !important;
+      box-shadow: 0 4px 16px rgba(15, 29, 64, 0.16);
+    }
+    .mobile-menu {
+      max-height: calc(100vh - 68px);
+      overflow-y: auto;
+    }
+    #community-section,
+    #home-intro-section {
+      scroll-margin-top: 84px;
+    }
+    #appModal {
+      z-index: 1200 !important;
+    }
+    #toastContainer {
+      z-index: 1300 !important;
     }
     .dual-form-grid > *,
     .form-row > *,
