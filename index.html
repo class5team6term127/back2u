@@ -550,7 +550,7 @@
           <li><button type="button" class="nav-btn" data-nav="find">Tra cứu tin</button></li>
           <li><button type="button" class="nav-btn" data-nav="map">Bản đồ</button></li>
           <li><button type="button" class="nav-btn" data-nav="report">Đăng tin</button></li>
-          <li><button type="button" class="nav-btn" data-scroll="how-it-works">Cách hoạt động</button></li>
+          <li><button type="button" class="nav-btn" data-nav="how-it-works">Cách hoạt động</button></li>
           <li><button type="button" class="nav-btn" data-nav="about">Về dự án</button></li>
           <li><button type="button" class="nav-btn" data-nav="feedback">Đánh giá</button></li>
           <li><button type="button" class="nav-btn" data-nav="chat" style="display:inline-flex; align-items:center; gap:5px;">Tin nhắn <span class="notif-count hidden" id="navChatBadge">0</span></button></li>
@@ -580,7 +580,7 @@
       <button type="button" class="nav-btn" data-nav="find">Tra cứu tin</button>
       <button type="button" class="nav-btn" data-nav="map">Bản đồ ULIS</button>
       <button type="button" class="nav-btn" data-nav="report">Đăng tin Lost / Found</button>
-      <button type="button" class="nav-btn" data-scroll="how-it-works">Cách hoạt động</button>
+      <button type="button" class="nav-btn" data-nav="how-it-works">Cách hoạt động</button>
       <button type="button" class="nav-btn" data-nav="about">Về dự án BACK2U</button>
       <button type="button" class="nav-btn" data-nav="feedback">★ Đánh giá &amp; Góp ý</button>
       <button type="button" class="nav-btn" data-nav="chat">💬 Tin nhắn kín <span class="notif-count hidden" id="mobileChatBadge" style="margin-left:6px;">0</span></button>
@@ -691,8 +691,54 @@
         </div>
       </div>
 
+      <!-- SHOWCASE CARD 0 (WHITE): GIỚI THIỆU NHÓM & DỰ ÁN NGAY TRANG CHỦ -->
+      <!-- =================================================================
+           PHẦN GIỚI THIỆU NHÓM: Khi nhóm viết lại nội dung giới thiệu,
+           chỉ cần sửa trực tiếp đoạn chữ trong khối #home-intro-section này!
+           ================================================================= -->
+      <div class="section-wrap" id="home-intro-section">
+        <div class="container">
+          <div class="showcase-card white-card">
+            <div class="split-showcase" style="align-items:center;">
+              <div>
+                <span class="eyebrow">Chúng mình là ai? · Nhóm 122 – ULIS</span>
+                <h2 class="display-title">XIN CHÀO, CHÚNG MÌNH LÀ ĐỘI NGŨ BACK2U!</h2>
+                <p class="section-desc" style="margin-bottom:14px;">
+                  <strong>BACK2U</strong> là dự án cộng đồng do <strong>Nhóm 122 – sinh viên Trường Đại học Ngoại ngữ, ĐHQGHN (ULIS)</strong> xây dựng trong khuôn khổ học phần CNTT &amp; Truyền thông (FLF1007).
+                </p>
+                <p style="color:var(--text-secondary); font-size:0.94rem; line-height:1.68; margin-bottom:20px;">
+                  Xuất phát từ thực tế nhiều bạn sinh viên, giảng viên và cả khách tới ULIS từng làm rơi đồ nhưng khó tìm lại giữa hàng trăm bài đăng trôi nổi trên mạng xã hội, chúng mình tạo ra BACK2U như một điểm hẹn tập trung, minh bạch và an toàn — đúng với tinh thần <em>“Every lost thing finds its way home”</em>.
+                </p>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" data-nav="about">Xem chi tiết về dự án →</button>
+                  <button type="button" class="btn btn-outline btn-sm" data-nav="how-it-works">Xem cách hoạt động</button>
+                </div>
+              </div>
+
+              <div style="display:grid; gap:12px;">
+                <div class="form-card" style="background:var(--bg); padding:16px 18px;">
+                  <div style="font-size:0.78rem; font-weight:800; color:var(--brand); letter-spacing:0.04em; margin-bottom:4px;">01 · ĐỘI NGŨ THỰC HIỆN</div>
+                  <strong style="font-size:0.98rem;">Nhóm 122 – FLF1007 (ULIS – ĐHQGHN)</strong>
+                  <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:4px;">Dự án do sinh viên ULIS tự nghiên cứu, khảo sát thực tế và phát triển vì cộng đồng.</p>
+                </div>
+                <div class="form-card" style="background:var(--bg); padding:16px 18px;">
+                  <div style="font-size:0.78rem; font-weight:800; color:var(--brand); letter-spacing:0.04em; margin-bottom:4px;">02 · SỨ MỆNH</div>
+                  <strong style="font-size:0.98rem;">Every lost thing finds its way home</strong>
+                  <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:4px;">Giúp mọi món đồ thất lạc tại khuôn viên ULIS sớm tìm về đúng chủ nhân qua quy trình xác minh kín đáo.</p>
+                </div>
+                <div class="form-card" style="background:var(--bg); padding:16px 18px;">
+                  <div style="font-size:0.78rem; font-weight:800; color:var(--brand); letter-spacing:0.04em; margin-bottom:4px;">03 · MỞ RỘNG CHO MỌI NGƯỜI</div>
+                  <strong style="font-size:0.98rem;">Dành cho cả ULIS &amp; khách trường ngoài</strong>
+                  <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:4px;">Sinh viên, giảng viên ULIS hay bất kỳ ai ghé khuôn viên trường đều có thể tra cứu, đăng tin và nhắn tin kín 1-1.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- SHOWCASE CARD 1 (WHITE): TIN MỚI ĐĂNG -->
-      <div class="section-wrap">
+      <div class="section-wrap" style="padding-top:12px;">
         <div class="container">
           <div class="showcase-card white-card">
             <div class="section-head">
@@ -841,120 +887,6 @@
                 <h4>Return safer</h4>
                 <p>Ẩn mã sinh viên, ẩn tọa độ chính xác và khuyến nghị hẹn gặp tại khu vực công cộng.</p>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- SHOWCASE CARD 5 (WHITE): QUY TRÌNH 5 BƯỚC + DEMO STORYBOARD -->
-      <div class="section-wrap" id="how-it-works" style="padding-top:12px;">
-        <div class="container">
-          <div class="showcase-card white-card">
-            <div class="section-head center">
-              <span class="eyebrow">How it works</span>
-              <h2 class="display-title">5 BƯỚC ĐỂ MÓN ĐỒ TRỞ VỀ ĐÚNG CHỦ NHÂN</h2>
-            </div>
-
-            <div class="steps-grid">
-              <div class="step-card">
-                <div class="step-num">1</div>
-                <div class="step-en">Report</div>
-                <h4>Đăng tin</h4>
-                <p>Chọn Lost hoặc Found, nhập mô tả chung và lưu riêng đặc điểm bí mật.</p>
-              </div>
-              <div class="step-card">
-                <div class="step-num">2</div>
-                <div class="step-en">Search</div>
-                <h4>Tìm &amp; Lọc</h4>
-                <p>Lọc theo từ khóa, danh mục, ngày mất/nhặt hoặc bấm thẳng vào bản đồ.</p>
-              </div>
-              <div class="step-card">
-                <div class="step-num">3</div>
-                <div class="step-en">Match</div>
-                <h4>Đối chiếu</h4>
-                <p>Hệ thống gợi ý các tin Lost/Found có khu vực và danh mục tương đồng.</p>
-              </div>
-              <div class="step-card">
-                <div class="step-num">4</div>
-                <div class="step-en">Verify</div>
-                <h4>Xác minh</h4>
-                <p>Người nhận mô tả đặc điểm bí mật để chủ bài đăng đối chiếu trước khi trả.</p>
-              </div>
-              <div class="step-card">
-                <div class="step-num">5</div>
-                <div class="step-en">Return</div>
-                <h4>Trao trả</h4>
-                <p>Gặp mặt nơi công cộng an toàn và cập nhật trạng thái <strong>RETURNED</strong>.</p>
-              </div>
-            </div>
-
-            <div class="demo-walkthrough-box" id="video-guide-section">
-              <div>
-                <span class="eyebrow on-dark" style="margin-bottom:10px;">🎬 Video hướng dẫn trực quan</span>
-                <h3 style="font-size:1.35rem; font-weight:900; line-height:1.32; margin-bottom:10px;">XEM CÁCH SỬ DỤNG BACK2U CHỈ TRONG 60 GIÂY</h3>
-                <p style="color:#D7E3FC; font-size:0.92rem; margin-bottom:16px;">
-                  Video tình huống thực tế khi thất lạc đồ tại ULIS và hướng dẫn từng bước: Tra cứu tin, xem Bản đồ khuôn viên, Đăng tin mới và Xác minh trao trả an toàn.
-                </p>
-                <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-white btn-sm" data-nav="report">+ Thử đăng tin ngay</button>
-                  <button type="button" class="btn btn-glass btn-sm" id="homeOpenGuideBtn">Đọc hướng dẫn nhanh</button>
-                </div>
-              </div>
-
-              <!-- KHUNG NHÚNG VIDEO: Khi quay xong, bỏ comment thẻ <iframe> (YouTube) hoặc <video> (MP4) bên dưới -->
-              <div class="video-guide-frame" id="guideVideoBox">
-                <!--
-                CÁCH 1 - Nhúng link YouTube (thay MA_VIDEO_YOUTUBE bằng ID video của nhóm):
-                <iframe
-                  src="https://www.youtube.com/embed/MA_VIDEO_YOUTUBE"
-                  title="Video hướng dẫn sử dụng BACK2U"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowfullscreen>
-                </iframe>
-                -->
-                <!--
-                CÁCH 2 - Dùng file MP4 để trong thư mục assets/video-huong-dan.mp4:
-                <video controls playsinline poster="assets/video-poster.jpg">
-                  <source src="assets/video-huong-dan.mp4" type="video/mp4" />
-                </video>
-                -->
-                <div class="video-play-badge">▶</div>
-                <strong style="font-size:1rem; margin-bottom:4px;">Video hướng dẫn sử dụng BACK2U</strong>
-                <span style="font-size:0.82rem; color:#CBD9F5; max-width:280px;">
-                  Tình huống thất lạc đồ tại ULIS &amp; hướng dẫn thao tác chi tiết (đang cập nhật link video)
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- SHOWCASE CARD 6 (SOFT): FAQ & AN TOÀN -->
-      <div class="section-wrap" style="padding-top:12px;">
-        <div class="container">
-          <div class="showcase-card soft-card">
-            <div class="section-head center">
-              <span class="eyebrow">An toàn &amp; Quyền riêng tư</span>
-              <h2 class="display-title">CÂU HỎI THƯỜNG GẶP &amp; HƯỚNG DẪN TRAO TRẢ</h2>
-            </div>
-
-            <div class="faq-list">
-              <details class="faq-item" open>
-                <summary>Tôi có cần bật GPS mới sử dụng được BACK2U không?</summary>
-                <div class="faq-answer">Không bắt buộc. Bạn có thể tìm đồ, lọc tin và chọn khu vực thủ công trên bản đồ khuôn viên ULIS mà không cần chia sẻ vị trí. Tính năng “Tìm quanh tôi” chỉ hoạt động khi bạn chủ động cấp quyền trình duyệt.</div>
-              </details>
-              <details class="faq-item">
-                <summary>Làm thế nào để tránh người lạ mạo nhận đồ của mình?</summary>
-                <div class="faq-answer">Khi đăng tin nhặt được đồ, đừng công khai toàn bộ đặc điểm nhận dạng. Hãy lưu chi tiết riêng vào mục <strong>Đặc điểm nhận dạng bí mật</strong> (bị ẩn khỏi bài công khai) để đối chiếu khi có người gửi yêu cầu nhận đồ.</div>
-              </details>
-              <details class="faq-item">
-                <summary>Những thông tin nhạy cảm nào không nên đăng công khai?</summary>
-                <div class="faq-answer">Không đăng ảnh rõ số CCCD, mã số sinh viên, số thẻ ngân hàng, địa chỉ nhà riêng hoặc số điện thoại cá nhân lên phần mô tả công khai. Hãy che mờ thông tin trên giấy tờ trước khi tải ảnh.</div>
-              </details>
-              <details class="faq-item">
-                <summary>Nên hẹn trao trả đồ ở đâu để đảm bảo an toàn?</summary>
-                <div class="faq-answer">Ưu tiên hẹn trao trả vào ban ngày tại các khu vực đông sinh viên trong trường như sảnh Nhà B2, sảnh Sunwah, khu A1–A2 hoặc căng tin; tránh gặp riêng ở nơi vắng vẻ.</div>
-              </details>
             </div>
           </div>
         </div>
@@ -1535,6 +1467,148 @@
         </div>
       </div>
     </section>
+
+    <!-- =====================================================
+         VIEW 10: HOW IT WORKS (CÁCH HOẠT ĐỘNG & FAQ)
+         ===================================================== -->
+    <section id="view-how-it-works" class="view-section">
+      <div class="page-banner">
+        <div class="container">
+          <span class="eyebrow on-dark">Hướng dẫn chi tiết · An toàn &amp; Minh bạch</span>
+          <h1 class="display-title on-dark">CÁCH BACK2U HOẠT ĐỘNG</h1>
+          <p class="section-desc on-dark">Quy trình 5 bước đơn giản giúp bạn tìm kiếm, xác minh quyền sở hữu và trao trả đồ thất lạc an toàn tại khuôn viên ULIS.</p>
+        </div>
+      </div>
+
+      <!-- SHOWCASE CARD 5 (WHITE): QUY TRÌNH 5 BƯỚC + DEMO STORYBOARD -->
+      <div class="section-wrap" style="padding-top:0;">
+        <div class="container">
+          <div class="showcase-card white-card">
+            <div class="section-head center">
+              <span class="eyebrow">How it works</span>
+              <h2 class="display-title">5 BƯỚC ĐỂ MÓN ĐỒ TRỞ VỀ ĐÚNG CHỦ NHÂN</h2>
+            </div>
+
+            <div class="steps-grid">
+              <div class="step-card">
+                <div class="step-num">1</div>
+                <div class="step-en">Report</div>
+                <h4>Đăng tin</h4>
+                <p>Chọn Lost hoặc Found, nhập mô tả chung và lưu riêng đặc điểm bí mật.</p>
+              </div>
+              <div class="step-card">
+                <div class="step-num">2</div>
+                <div class="step-en">Search</div>
+                <h4>Tìm &amp; Lọc</h4>
+                <p>Lọc theo từ khóa, danh mục, ngày mất/nhặt hoặc bấm thẳng vào bản đồ.</p>
+              </div>
+              <div class="step-card">
+                <div class="step-num">3</div>
+                <div class="step-en">Match</div>
+                <h4>Đối chiếu</h4>
+                <p>Hệ thống gợi ý các tin Lost/Found có khu vực và danh mục tương đồng.</p>
+              </div>
+              <div class="step-card">
+                <div class="step-num">4</div>
+                <div class="step-en">Verify</div>
+                <h4>Xác minh</h4>
+                <p>Người nhận mô tả đặc điểm bí mật để chủ bài đăng đối chiếu trước khi trả.</p>
+              </div>
+              <div class="step-card">
+                <div class="step-num">5</div>
+                <div class="step-en">Return</div>
+                <h4>Trao trả</h4>
+                <p>Gặp mặt nơi công cộng an toàn và cập nhật trạng thái <strong>RETURNED</strong>.</p>
+              </div>
+            </div>
+
+            <div class="demo-walkthrough-box" id="video-guide-section">
+              <div>
+                <span class="eyebrow on-dark" style="margin-bottom:10px;">🎬 Video hướng dẫn trực quan</span>
+                <h3 style="font-size:1.35rem; font-weight:900; line-height:1.32; margin-bottom:10px;">XEM CÁCH SỬ DỤNG BACK2U CHỈ TRONG 60 GIÂY</h3>
+                <p style="color:#D7E3FC; font-size:0.92rem; margin-bottom:16px;">
+                  Video tình huống thực tế khi thất lạc đồ tại ULIS và hướng dẫn từng bước: Tra cứu tin, xem Bản đồ khuôn viên, Đăng tin mới và Xác minh trao trả an toàn.
+                </p>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-white btn-sm" data-nav="report">+ Thử đăng tin ngay</button>
+                  <button type="button" class="btn btn-glass btn-sm" id="homeOpenGuideBtn">Đọc hướng dẫn nhanh</button>
+                </div>
+              </div>
+
+              <!-- KHUNG NHÚNG VIDEO: Khi quay xong, bỏ comment thẻ <iframe> (YouTube) hoặc <video> (MP4) bên dưới -->
+              <div class="video-guide-frame" id="guideVideoBox">
+                <!--
+                CÁCH 1 - Nhúng link YouTube (thay MA_VIDEO_YOUTUBE bằng ID video của nhóm):
+                <iframe
+                  src="https://www.youtube.com/embed/MA_VIDEO_YOUTUBE"
+                  title="Video hướng dẫn sử dụng BACK2U"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen>
+                </iframe>
+                -->
+                <!--
+                CÁCH 2 - Dùng file MP4 để trong thư mục assets/video-huong-dan.mp4:
+                <video controls playsinline poster="assets/video-poster.jpg">
+                  <source src="assets/video-huong-dan.mp4" type="video/mp4" />
+                </video>
+                -->
+                <div class="video-play-badge">▶</div>
+                <strong style="font-size:1rem; margin-bottom:4px;">Video hướng dẫn sử dụng BACK2U</strong>
+                <span style="font-size:0.82rem; color:#CBD9F5; max-width:280px;">
+                  Tình huống thất lạc đồ tại ULIS &amp; hướng dẫn thao tác chi tiết (đang cập nhật link video)
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHOWCASE CARD 6 (SOFT): FAQ & AN TOÀN -->
+      <div class="section-wrap" style="padding-top:12px;">
+        <div class="container">
+          <div class="showcase-card soft-card">
+            <div class="section-head center">
+              <span class="eyebrow">An toàn &amp; Quyền riêng tư</span>
+              <h2 class="display-title">CÂU HỎI THƯỜNG GẶP &amp; HƯỚNG DẪN TRAO TRẢ</h2>
+            </div>
+
+            <div class="faq-list">
+              <details class="faq-item" open>
+                <summary>Tôi có cần bật GPS mới sử dụng được BACK2U không?</summary>
+                <div class="faq-answer">Không bắt buộc. Bạn có thể tìm đồ, lọc tin và chọn khu vực thủ công trên bản đồ khuôn viên ULIS mà không cần chia sẻ vị trí. Tính năng “Tìm quanh tôi” chỉ hoạt động khi bạn chủ động cấp quyền trình duyệt.</div>
+              </details>
+              <details class="faq-item">
+                <summary>Làm thế nào để tránh người lạ mạo nhận đồ của mình?</summary>
+                <div class="faq-answer">Khi đăng tin nhặt được đồ, đừng công khai toàn bộ đặc điểm nhận dạng. Hãy lưu chi tiết riêng vào mục <strong>Đặc điểm nhận dạng bí mật</strong> (bị ẩn khỏi bài công khai) để đối chiếu khi có người gửi yêu cầu nhận đồ.</div>
+              </details>
+              <details class="faq-item">
+                <summary>Những thông tin nhạy cảm nào không nên đăng công khai?</summary>
+                <div class="faq-answer">Không đăng ảnh rõ số CCCD, mã số sinh viên, số thẻ ngân hàng, địa chỉ nhà riêng hoặc số điện thoại cá nhân lên phần mô tả công khai. Hãy che mờ thông tin trên giấy tờ trước khi tải ảnh.</div>
+              </details>
+              <details class="faq-item">
+                <summary>Nên hẹn trao trả đồ ở đâu để đảm bảo an toàn?</summary>
+                <div class="faq-answer">Ưu tiên hẹn trao trả vào ban ngày tại các khu vực đông sinh viên trong trường như sảnh Nhà B2, sảnh Sunwah, khu A1–A2 hoặc căng tin; tránh gặp riêng ở nơi vắng vẻ.</div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="section-wrap" style="padding-top:12px;">
+        <div class="container">
+          <div class="showcase-card navy-card" style="text-align:center;">
+            <span class="eyebrow on-dark">Sẵn sàng bắt đầu?</span>
+            <h2 class="display-title on-dark" style="margin-bottom:10px;">BẮT ĐẦU TRA CỨU HOẶC ĐĂNG TIN NGAY</h2>
+            <p class="section-desc on-dark" style="margin:0 auto 22px;">Chỉ mất chưa đầy 1 phút để đăng tin Lost/Found hoặc mở đoạn chat kín 1-1 với người nhặt được đồ.</p>
+            <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-white" data-nav="find">🔎 Tra cứu tin ngay</button>
+              <button type="button" class="btn btn-glass" data-nav="report">+ Đăng tin Lost / Found</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- DISCORD-STYLE FOOTER (#223C77 + GIANT WORDMARK) -->
@@ -1561,7 +1635,7 @@
         <div>
           <div class="footer-title">Dự án &amp; Hỗ trợ</div>
           <ul class="footer-links">
-            <li><button type="button" data-scroll="how-it-works">Cách hoạt động</button></li>
+            <li><button type="button" data-nav="how-it-works">Cách hoạt động</button></li>
             <li><button type="button" data-scroll="community-section">Đăng ký Workshop</button></li>
             <li><button type="button" data-nav="chat">Tin nhắn kín 1-1</button></li>
             <li><button type="button" data-nav="feedback">Đánh giá &amp; Góp ý</button></li>
