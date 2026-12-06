@@ -545,6 +545,71 @@
         white-space: nowrap;
       }
     }
+    /* Lưới thẻ thành viên Nhóm chúng mình */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .team-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .team-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(34, 60, 119, 0.08);
+    }
+    .team-photo {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: #E2EBFA;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(34, 60, 119, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--brand);
+      overflow: hidden;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+    .team-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .team-name {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+    .team-role {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--brand);
+      background: #E8F0FE;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .team-info {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -572,11 +637,11 @@
       <nav aria-label="Điều hướng chính">
         <ul class="nav-links">
           <li><button type="button" class="nav-btn active" data-nav="home">Trang chủ</button></li>
+          <li><button type="button" class="nav-btn" data-nav="about">Về dự án</button></li>
           <li><button type="button" class="nav-btn" data-nav="find">Tra cứu tin</button></li>
           <li><button type="button" class="nav-btn" data-nav="map">Bản đồ</button></li>
           <li><button type="button" class="nav-btn" data-nav="report">Đăng tin</button></li>
           <li><button type="button" class="nav-btn" data-nav="how-it-works">Cách hoạt động</button></li>
-          <li><button type="button" class="nav-btn" data-nav="about">Về dự án</button></li>
           <li><button type="button" class="nav-btn" data-nav="feedback">Đánh giá</button></li>
           <li><button type="button" class="nav-btn" data-nav="chat" style="display:inline-flex; align-items:center; gap:5px;">Tin nhắn <span class="notif-count hidden" id="navChatBadge">0</span></button></li>
           <li class="hidden" data-admin-only><button type="button" class="nav-btn" id="navAdminBtn" data-nav="admin">Quản trị</button></li>
@@ -602,11 +667,11 @@
 
     <div class="mobile-menu" id="mobileMenu">
       <button type="button" class="nav-btn" data-nav="home">Trang chủ</button>
+      <button type="button" class="nav-btn" data-nav="about">Về dự án BACK2U</button>
       <button type="button" class="nav-btn" data-nav="find">Tra cứu tin</button>
       <button type="button" class="nav-btn" data-nav="map">Bản đồ ULIS</button>
       <button type="button" class="nav-btn" data-nav="report">Đăng tin Lost / Found</button>
       <button type="button" class="nav-btn" data-nav="how-it-works">Cách hoạt động</button>
-      <button type="button" class="nav-btn" data-nav="about">Về dự án BACK2U</button>
       <button type="button" class="nav-btn" data-nav="feedback">★ Đánh giá &amp; Góp ý</button>
       <button type="button" class="nav-btn" data-nav="chat">💬 Tin nhắn kín <span class="notif-count hidden" id="mobileChatBadge" style="margin-left:6px;">0</span></button>
       <button type="button" class="nav-btn" data-nav="profile">Tài khoản &amp; Xác minh</button>
@@ -863,54 +928,45 @@
         </div>
       </div>
 
-      <!-- SHOWCASE CARD 4 (DEEP #223C77): GIÁ TRỊ CỐT LÕI & LỢI ÍCH -->
-      <div class="section-wrap" style="padding-top:12px;">
+      <!-- SHOWCASE CARD 4 (DEEP #223C77): VIDEO GIỚI THIỆU DỰ ÁN -->
+      <div class="section-wrap" id="home-intro-video-section" style="padding-top:12px;">
         <div class="container">
           <div class="showcase-card navy-card">
-            <div class="section-head center">
-              <span class="eyebrow on-dark">3 giá trị cốt lõi · 4 lợi ích thiết thực</span>
-              <h2 class="display-title on-dark">KHÔNG CHỈ ĐĂNG BÀI – MÀ LÀ QUY TRÌNH TRAO TRẢ TRỌN VẸN</h2>
-              <p class="section-desc on-dark">BACK2U chuẩn hóa dữ liệu Lost &amp; Found giúp sinh viên tìm nhanh hơn, kết nối rõ hơn và trao trả an toàn hơn.</p>
-            </div>
+            <div class="split-showcase" style="align-items:center;">
+              <div>
+                <span class="eyebrow on-dark">🎬 Video giới thiệu dự án</span>
+                <h2 class="display-title on-dark">CÂU CHUYỆN RA ĐỜI CỦA ULIS BACK2U</h2>
+                <p class="section-desc on-dark" style="margin-bottom:20px;">
+                  Cùng xem video giới thiệu từ Nhóm 122 về tình huống thất lạc đồ quen thuộc tại ULIS và cách BACK2U kết nối cộng đồng sinh viên để mỗi món đồ sớm tìm về đúng chủ nhân.
+                </p>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-white btn-sm" data-nav="about">Tìm hiểu thêm về dự án →</button>
+                  <button type="button" class="btn btn-glass btn-sm" data-nav="how-it-works">Xem video hướng dẫn thao tác</button>
+                </div>
+              </div>
 
-            <div class="pillars-grid">
-              <div class="pillar-card">
-                <div class="pillar-tag">01 · FIND</div>
-                <h3>Tìm kiếm tập trung</h3>
-                <p>Tra cứu đồ thất lạc tại một địa chỉ duy nhất thay vì phải dò tìm rải rác trên nhiều hội nhóm mạng xã hội.</p>
-              </div>
-              <div class="pillar-card">
-                <div class="pillar-tag">02 · CONNECT</div>
-                <h3>Kết nối rõ ràng</h3>
-                <p>Đối chiếu tin Lost và Found theo danh mục, khoảng thời gian và khu vực khuôn viên ULIS.</p>
-              </div>
-              <div class="pillar-card">
-                <div class="pillar-tag">03 · RETURN</div>
-                <h3>Trao trả an toàn</h3>
-                <p>Xác minh quyền sở hữu qua đặc điểm bí mật và cập nhật trạng thái minh bạch sau khi trao trả.</p>
-              </div>
-            </div>
-
-            <div class="benefits-grid">
-              <div class="benefit-card">
-                <div class="benefit-icon">⚡</div>
-                <h4>Find faster</h4>
-                <p>Tìm nhanh theo từ khóa với giao diện gọn, rõ ràng trên cả điện thoại lẫn máy tính.</p>
-              </div>
-              <div class="benefit-card">
-                <div class="benefit-icon">🎯</div>
-                <h4>Search smarter</h4>
-                <p>Bộ lọc đa chiều theo loại đồ, khu vực ULIS, thời gian và trạng thái tin.</p>
-              </div>
-              <div class="benefit-card">
-                <div class="benefit-icon">🤝</div>
-                <h4>Connect easier</h4>
-                <p>Gửi yêu cầu nhận đồ trực tiếp mà không cần công khai số điện thoại cá nhân.</p>
-              </div>
-              <div class="benefit-card">
-                <div class="benefit-icon">🛡️</div>
-                <h4>Return safer</h4>
-                <p>Ẩn mã sinh viên, ẩn tọa độ chính xác và khuyến nghị hẹn gặp tại khu vực công cộng.</p>
+              <!-- KHUNG NHÚNG VIDEO GIỚI THIỆU DỰ ÁN: Khi quay xong, bỏ comment thẻ <iframe> hoặc <video> bên dưới -->
+              <div class="video-guide-frame" id="introVideoBox">
+                <!--
+                CÁCH 1 - Nhúng link YouTube (thay MA_VIDEO_GIOI_THIEU bằng ID video của nhóm):
+                <iframe
+                  src="https://www.youtube.com/embed/MA_VIDEO_GIOI_THIEU"
+                  title="Video giới thiệu dự án ULIS BACK2U"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen>
+                </iframe>
+                -->
+                <!--
+                CÁCH 2 - Dùng file MP4 để trong thư mục assets/video-gioi-thieu.mp4:
+                <video controls playsinline poster="assets/video-intro-poster.jpg">
+                  <source src="assets/video-gioi-thieu.mp4" type="video/mp4" />
+                </video>
+                -->
+                <div class="video-play-badge">▶</div>
+                <strong style="font-size:1rem; margin-bottom:4px;">Video giới thiệu dự án ULIS BACK2U</strong>
+                <span style="font-size:0.82rem; color:#CBD9F5; max-width:300px;">
+                  Video giới thiệu do Nhóm 122 thực hiện (đang cập nhật link video)
+                </span>
               </div>
             </div>
           </div>
@@ -1308,34 +1364,130 @@
         </div>
       </div>
 
-      <div class="container" style="display:flex; flex-direction:column; gap:24px;">
+      <div class="container" style="display:flex; flex-direction:column; gap:28px;">
+        <!-- 1. GIỚI THIỆU DỰ ÁN -->
         <div class="form-card">
-          <h2 style="font-size:1.3rem; font-weight:800; margin-bottom:10px;">Mục tiêu &amp; Phạm vi dự án</h2>
-          <p style="color:var(--text-secondary); margin-bottom:14px;">
-            BACK2U được thiết kế như một <strong>Functional Lost &amp; Found Website</strong> – nơi trang chủ vừa truyền tải thông điệp, số liệu thực tế và lợi ích sản phẩm, vừa cho phép sinh viên ULIS thao tác ngay: tìm kiếm, lọc theo khu vực/loại đồ, xem sơ đồ campus, đăng tin Lost/Found, đối chiếu gợi ý khớp tin, xác minh quyền sở hữu và cập nhật trạng thái trao trả.
+          <span class="eyebrow" style="margin-bottom:8px;">Về ULIS BACK2U</span>
+          <h2 style="font-size:1.4rem; font-weight:900; margin-bottom:14px; color:var(--brand);">GIỚI THIỆU DỰ ÁN</h2>
+          <p style="color:var(--text-secondary); font-size:0.96rem; line-height:1.8; text-align:justify;">
+            Ở môi trường đại học, những tình huống thất lạc đồ dùng cá nhân như làm mất một chiếc ví, đánh rơi chiếc thẻ sinh viên hay để quên cuốn giáo trình, đôi khi lại trở thành nỗi lo không nhỏ đối với mỗi sinh viên. Từ thực tế đó, chúng mình là <strong>Nhóm 122</strong> đến từ <strong>Trường Đại học Ngoại ngữ – Đại học Quốc gia Hà Nội</strong> đã xây dựng dự án <strong>“ULIS BACK2U”</strong> – một nền tảng kết nối cộng đồng sinh viên với sứ mệnh hỗ trợ tìm đồ thất lạc. Dự án ra đời với mong muốn đơn giản hóa quá trình tìm kiếm và trao trả đồ thất lạc, khắc phục tình trạng thông tin bị phân tán trên nhiều hội nhóm và kênh thông tin khác nhau. Thông qua việc cung cấp không gian đăng tải, tìm kiếm và chia sẻ thông tin về đồ vật bị mất hoặc nhặt được, ULIS BACK2U không chỉ giúp sinh viên tiết kiệm thời gian, nâng cao hiệu quả tìm kiếm mà còn góp phần lan tỏa tinh thần sẻ chia, sự chủ động giúp đỡ và trách nhiệm cộng đồng trong môi trường học đường. Bởi đôi khi, một món đồ tìm lại được không chỉ mang ý nghĩa hiện vật, mà còn gửi trao niềm vui và sự tử tế.
           </p>
         </div>
 
-        <div class="pillars-grid" style="margin-bottom:0;">
-          <div class="pillar-card light">
-            <div class="pillar-tag">THỰC TRẠNG</div>
-            <h3>Thông tin phân tán</h3>
-            <p>Khảo sát 83 sinh viên ULIS cho thấy 49,4% từng mất đồ, 54,2% thấy tra cứu hiện tại bất tiện và 90% đồng tình cần một website tập trung.</p>
+        <!-- 2. SỨ MỆNH (3 GIÁ TRỊ CỐT LÕI · 4 LỢI ÍCH THIẾT THỰC) -->
+        <div class="showcase-card navy-card">
+          <div class="section-head center">
+            <span class="eyebrow on-dark">Sứ mệnh · 3 giá trị cốt lõi · 4 lợi ích thiết thực</span>
+            <h2 class="display-title on-dark">SỨ MỆNH CỦA ULIS BACK2U</h2>
+            <p class="section-desc on-dark" style="max-width:740px;">
+              Với sứ mệnh hỗ trợ, kết nối và đảm bảo quá trình trao trả đồ thất lạc được diễn ra an toàn hơn, nhóm chúng mình hướng đến 3 giá trị cốt lõi và 4 lợi ích thiết thực:
+            </p>
           </div>
-          <div class="pillar-card light">
-            <div class="pillar-tag">QUYỀN RIÊNG TƯ</div>
-            <h3>An toàn là ưu tiên số 1</h3>
-            <p>Không bắt buộc GPS, không lộ vị trí chính xác của người đăng, ẩn đặc điểm nhận dạng bí mật và không công khai SĐT/mã sinh viên.</p>
+
+          <div class="pillars-grid">
+            <div class="pillar-card">
+              <div class="pillar-tag">01 · FIND</div>
+              <h3>Tìm kiếm tập trung</h3>
+              <p>Tra cứu đồ thất lạc tại một địa chỉ duy nhất thay vì phải dò tìm rải rác trên nhiều hội nhóm mạng xã hội.</p>
+            </div>
+            <div class="pillar-card">
+              <div class="pillar-tag">02 · CONNECT</div>
+              <h3>Kết nối rõ ràng</h3>
+              <p>Đối chiếu tin Lost và Found theo danh mục, khoảng thời gian và khu vực khuôn viên ULIS.</p>
+            </div>
+            <div class="pillar-card">
+              <div class="pillar-tag">03 · RETURN</div>
+              <h3>Trao trả an toàn</h3>
+              <p>Xác minh quyền sở hữu qua đặc điểm bí mật và cập nhật trạng thái minh bạch sau khi trao trả.</p>
+            </div>
           </div>
-          <div class="pillar-card light">
-            <div class="pillar-tag">CỘNG ĐỒNG</div>
-            <h3>Lan tỏa sự tử tế tại ULIS</h3>
-            <p>Mỗi món đồ được tìm lại không chỉ giảm bớt lo lắng mà còn tạo nên một kết nối tích cực giữa các sinh viên trong trường.</p>
+
+          <div class="benefits-grid">
+            <div class="benefit-card">
+              <div class="benefit-icon">⚡</div>
+              <h4>Find faster</h4>
+              <p>Tìm nhanh theo từ khóa với giao diện gọn, rõ ràng trên cả điện thoại lẫn máy tính.</p>
+            </div>
+            <div class="benefit-card">
+              <div class="benefit-icon">🎯</div>
+              <h4>Search smarter</h4>
+              <p>Bộ lọc đa chiều theo loại đồ, khu vực ULIS, thời gian và trạng thái tin.</p>
+            </div>
+            <div class="benefit-card">
+              <div class="benefit-icon">🤝</div>
+              <h4>Connect easier</h4>
+              <p>Gửi yêu cầu nhận đồ và nhắn tin kín trực tiếp mà không cần công khai số điện thoại cá nhân.</p>
+            </div>
+            <div class="benefit-card">
+              <div class="benefit-icon">🛡️</div>
+              <h4>Return safer</h4>
+              <p>Ẩn mã sinh viên, ẩn tọa độ chính xác và khuyến nghị hẹn gặp tại khu vực công cộng.</p>
+            </div>
           </div>
         </div>
 
+        <!-- 3. NHÓM CHÚNG MÌNH (THÀNH VIÊN NHÓM 122) -->
+        <!-- =================================================================
+             HƯỚNG DẪN CẬP NHẬT THÀNH VIÊN:
+             - Thay chữ trong <div class="team-photo"> bằng thẻ ảnh:
+               <img src="assets/ten-anh.jpg" alt="Họ và tên" />
+             - Sửa Họ và tên, Vai trò, Khoa, Lớp tương ứng với từng thành viên.
+             ================================================================= -->
+        <div class="form-card" id="our-team-section">
+          <div style="text-align:center; margin-bottom:10px;">
+            <span class="eyebrow" style="margin-bottom:8px;">Nhóm 122 · FLF1007</span>
+            <h2 style="font-size:1.4rem; font-weight:900; color:var(--brand); margin-bottom:6px;">NHÓM CHÚNG MÌNH</h2>
+            <p style="font-size:0.9rem; color:var(--text-secondary);">Đội ngũ sinh viên ULIS đồng hành xây dựng và phát triển nền tảng ULIS BACK2U.</p>
+          </div>
+
+          <div class="team-grid">
+            <div class="team-card">
+              <div class="team-photo"><!-- <img src="assets/tv1.jpg" alt="Thành viên 1" /> -->TV1</div>
+              <div class="team-name">Thành viên 1</div>
+              <div class="team-role">Nhóm trưởng</div>
+              <div class="team-info">Khoa: Đang cập nhật<br/>Lớp: Đang cập nhật</div>
+            </div>
+
+            <div class="team-card">
+              <div class="team-photo"><!-- <img src="assets/tv2.jpg" alt="Thành viên 2" /> -->TV2</div>
+              <div class="team-name">Thành viên 2</div>
+              <div class="team-role">Phát triển Web</div>
+              <div class="team-info">Khoa: Đang cập nhật<br/>Lớp: Đang cập nhật</div>
+            </div>
+
+            <div class="team-card">
+              <div class="team-photo"><!-- <img src="assets/tv3.jpg" alt="Thành viên 3" /> -->TV3</div>
+              <div class="team-name">Thành viên 3</div>
+              <div class="team-role">Nội dung &amp; Truyền thông</div>
+              <div class="team-info">Khoa: Đang cập nhật<br/>Lớp: Đang cập nhật</div>
+            </div>
+
+            <div class="team-card">
+              <div class="team-photo"><!-- <img src="assets/tv4.jpg" alt="Thành viên 4" /> -->TV4</div>
+              <div class="team-name">Thành viên 4</div>
+              <div class="team-role">Thiết kế &amp; Media</div>
+              <div class="team-info">Khoa: Đang cập nhật<br/>Lớp: Đang cập nhật</div>
+            </div>
+
+            <div class="team-card">
+              <div class="team-photo"><!-- <img src="assets/tv5.jpg" alt="Thành viên 5" /> -->TV5</div>
+              <div class="team-name">Thành viên 5</div>
+              <div class="team-role">Khảo sát &amp; Nghiên cứu</div>
+              <div class="team-info">Khoa: Đang cập nhật<br/>Lớp: Đang cập nhật</div>
+            </div>
+
+            <div class="team-card">
+              <div class="team-photo"><!-- <img src="assets/tv6.jpg" alt="Thành viên 6" /> -->TV6</div>
+              <div class="team-name">Thành viên 6</div>
+              <div class="team-role">Kiểm thử &amp; Vận hành</div>
+              <div class="team-info">Khoa: Đang cập nhật<br/>Lớp: Đang cập nhật</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. THÔNG TIN LIÊN HỆ -->
         <div class="form-card">
-          <h2 style="font-size:1.25rem; font-weight:800; margin-bottom:12px;">Thông tin liên hệ &amp; Nhóm thực hiện</h2>
+          <h2 style="font-size:1.25rem; font-weight:800; margin-bottom:12px;">Thông tin liên hệ</h2>
           <div class="form-row">
             <div>
               <p style="margin-bottom:6px;"><strong>Nhóm thực hiện:</strong> Nhóm 122 – Học phần CNTT &amp; Truyền thông (FLF1007)</p>
@@ -1549,10 +1701,10 @@
 
             <div class="demo-walkthrough-box" id="video-guide-section">
               <div>
-                <span class="eyebrow on-dark" style="margin-bottom:10px;">🎬 Video hướng dẫn trực quan</span>
-                <h3 style="font-size:1.35rem; font-weight:900; line-height:1.32; margin-bottom:10px;">XEM CÁCH SỬ DỤNG BACK2U CHỈ TRONG 60 GIÂY</h3>
+                <span class="eyebrow on-dark" style="margin-bottom:10px;">🖥️ Video quay màn hình hướng dẫn</span>
+                <h3 style="font-size:1.35rem; font-weight:900; line-height:1.32; margin-bottom:10px;">HƯỚNG DẪN THAO TÁC TRÊN BACK2U TRONG 60 GIÂY</h3>
                 <p style="color:#D7E3FC; font-size:0.92rem; margin-bottom:16px;">
-                  Video tình huống thực tế khi thất lạc đồ tại ULIS và hướng dẫn từng bước: Tra cứu tin, xem Bản đồ khuôn viên, Đăng tin mới và Xác minh trao trả an toàn.
+                  Video quay màn hình hướng dẫn chi tiết từng bước: Tra cứu tin, xem Bản đồ khuôn viên ULIS, Đăng tin Lost/Found, Nhắn tin kín 1-1 và Xác minh trao trả an toàn.
                 </p>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-white btn-sm" data-nav="report">+ Thử đăng tin ngay</button>
@@ -1578,9 +1730,9 @@
                 </video>
                 -->
                 <div class="video-play-badge">▶</div>
-                <strong style="font-size:1rem; margin-bottom:4px;">Video hướng dẫn sử dụng BACK2U</strong>
+                <strong style="font-size:1rem; margin-bottom:4px;">Video quay màn hình hướng dẫn thao tác</strong>
                 <span style="font-size:0.82rem; color:#CBD9F5; max-width:280px;">
-                  Tình huống thất lạc đồ tại ULIS &amp; hướng dẫn thao tác chi tiết (đang cập nhật link video)
+                  Hướng dẫn từng bước sử dụng các tính năng trên website BACK2U (đang cập nhật link video)
                 </span>
               </div>
             </div>
