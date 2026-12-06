@@ -46,7 +46,9 @@
     mapFilterCategory: "ALL",
     selectedMapAreaId: null,
     profileTab: "posts",
-    uploadedImageData: ""
+    uploadedImageData: "",
+    uploadedFeedbackImage: "",
+    feedbackCarouselIndex: 0
   };
 
   /* ========================
@@ -1722,7 +1724,79 @@
     `;
   }
 
+  function padTwo(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function renderFeedbackCarousel() {
+    const card = document.getElementById("fbCarouselCard");
+    if (!card) return;
+
+    const list = state.feedbacks || [];
+    const total = list.length;
+
+    const prevBtns = [document.getElementById("fbCarouselPrev"), document.getElementById("fbCarouselPrevMobile")].filter(Boolean);
+    const nextBtns = [document.getElementById("fbCarouselNext"), document.getElementById("fbCarouselNextMobile")].filter(Boolean);
+    const counters = [document.getElementById("fbCarouselCounter"), document.getElementById("fbCarouselCounterMobile")].filter(Boolean);
+
+    if (total === 0) {
+      state.feedbackCarouselIndex = 0;
+      prevBtns.forEach((b) => (b.disabled = true));
+      nextBtns.forEach((b) => (b.disabled = true));
+      counters.forEach((c) => (c.textContent = "00 / 00"));
+      card.innerHTML = `
+        <div class="fb-carousel-text">
+          <div class="fb-carousel-name">Chưa có phản hồi nào</div>
+          <div class="fb-carousel-sub">Cộng đồng ULIS BACK2U</div>
+          <p class="fb-carousel-quote">“Hãy là người đầu tiên chia sẻ trải nghiệm sử dụng BACK2U ở khung đánh giá bên dưới nhé!”</p>
+        </div>
+        <div class="fb-carousel-media">
+          <div class="fb-carousel-fallback-avatar">★</div>
+          <span style="color:#E2ECFF; font-size:0.84rem; font-weight:600;">ULIS BACK2U</span>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.feedbackCarouselIndex >= total) state.feedbackCarouselIndex = 0;
+    if (state.feedbackCarouselIndex < 0) state.feedbackCarouselIndex = total - 1;
+
+    const f = list[state.feedbackCarouselIndex];
+    const stars = getFeedbackStars(f);
+    const subParts = [];
+    if (f.faculty) subParts.push(f.faculty);
+    if (f.userType) subParts.push(f.userType);
+    const subLine = subParts.join(" · ") || "Thành viên ULIS BACK2U";
+
+    const mediaHTML = f.imageData
+      ? `<img src="${f.imageData}" alt="${escapeHtml(f.name || "Người dùng")}" />`
+      : `
+        <div class="fb-carousel-fallback-avatar">${escapeHtml(getInitials(f.name || "U"))}</div>
+        <div style="color:#FFFFFF; font-weight:700; font-size:0.9rem;">${escapeHtml(f.userType || "ULIS BACK2U")}</div>
+        <div style="margin-top:4px;">${renderStarsHTML(stars)}</div>
+      `;
+
+    card.innerHTML = `
+      <div class="fb-carousel-text">
+        <div class="fb-carousel-name">${escapeHtml(f.name || "Người dùng BACK2U")}</div>
+        <div class="fb-carousel-sub">${escapeHtml(subLine)}</div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+          ${renderStarsHTML(stars)}
+          <span style="font-size:0.82rem; font-weight:700; color:#B45309;">${stars}/5</span>
+        </div>
+        <p class="fb-carousel-quote">“${escapeHtml(f.comment)}”</p>
+      </div>
+      <div class="fb-carousel-media">${mediaHTML}</div>
+    `;
+
+    const counterText = `${padTwo(state.feedbackCarouselIndex + 1)} / ${padTwo(total)}`;
+    counters.forEach((c) => (c.textContent = counterText));
+    prevBtns.forEach((b) => (b.disabled = total <= 1));
+    nextBtns.forEach((b) => (b.disabled = total <= 1));
+  }
+
   function renderFeedbackList() {
+    renderFeedbackCarousel();
     const total = state.feedbacks.length;
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     let sum = 0;
@@ -2562,22 +2636,58 @@
       showToast("Đã ghi nhận đăng ký hoạt động BACK2U!", "success");
     });
 
+    // Feedback Carousel Previous / Next controls
+    function stepFeedbackCarousel(delta) {
+      if (!state.feedbacks.length) return;
+      state.feedbackCarouselIndex = (state.feedbackCarouselIndex + delta + state.feedbacks.length) % state.feedbacks.length;
+      renderFeedbackCarousel();
+    }
+    ["fbCarouselPrev", "fbCarouselPrevMobile"].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener("click", () => stepFeedbackCarousel(-1));
+    });
+    ["fbCarouselNext", "fbCarouselNextMobile"].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener("click", () => stepFeedbackCarousel(1));
+    });
+
+    const fbImageInput = document.getElementById("fbImage");
+    if (fbImageInput) {
+      fbImageInput.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) {
+          state.uploadedFeedbackImage = "";
+          return;
+        }
+        try {
+          state.uploadedFeedbackImage = await compressImage(file, 520, 0.72);
+        } catch (err) {
+          showToast("Không thể đọc file ảnh này.", "warn");
+        }
+      });
+    }
+
     const fbForm = document.getElementById("feedbackForm");
     if (fbForm) {
       fbForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const fbUserTypeEl = document.getElementById("fbUserType");
         const fbUserType = fbUserTypeEl ? fbUserTypeEl.value : (state.currentUser ? state.currentUser.userType : "Sinh viên ULIS");
+        const fbFacultyEl = document.getElementById("fbFaculty");
+        const fbFaculty = fbFacultyEl ? fbFacultyEl.value.trim() : "";
         const starsVal = Number(document.getElementById("fbStars").value || 5);
         const fb = {
           name: document.getElementById("fbName").value.trim() || (state.currentUser ? state.currentUser.name : fbUserType),
           userType: fbUserType,
+          faculty: fbFaculty,
+          imageData: state.uploadedFeedbackImage || "",
           stars: starsVal,
           rating: STAR_LABELS[starsVal] || `${starsVal}/5`,
           usefulness: document.getElementById("fbUsefulness").value,
           comment: document.getElementById("fbComment").value.trim(),
           createdAt: Date.now()
         };
+        state.feedbackCarouselIndex = 0;
         if (useFirebase) {
           await db.collection("feedbacks").add(fb);
         } else {
@@ -2586,6 +2696,7 @@
           renderFeedbackList();
         }
         e.target.reset();
+        state.uploadedFeedbackImage = "";
         document.getElementById("fbStars").value = "5";
         const starLabel = document.getElementById("fbStarLabel");
         if (starLabel) starLabel.textContent = STAR_LABELS[5];
