@@ -1245,7 +1245,9 @@
     if (!item) return;
 
     const user = state.currentUser;
-    const isOwner = user && item.authorId === user.id;
+    const isOwner = Boolean(user && item.authorId === user.id);
+    const isAdmin = Boolean(user && user.isAdmin);
+    const canEdit = isOwner || isAdmin;
     const st = STATUS_META[item.status] || STATUS_META.LOST;
     const matches = findPotentialMatches(item);
     const thumb = item.imageData
@@ -1263,6 +1265,14 @@
           <span>🎉</span>
           <div><strong>Món đồ này đã được xác minh và trao trả thành công!</strong></div>
         </div>
+        ${
+          canEdit
+            ? `<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+                <button type="button" class="btn btn-primary btn-sm" id="modalEditItemBtn">✏️ Sửa nội dung tin</button>
+                ${isAdmin ? `<button type="button" class="btn btn-lost btn-sm" id="modalAdminDeleteBtn">🗑️ Xóa tin</button>` : ""}
+              </div>`
+            : ""
+        }
       `;
     } else if (isOwner) {
       actionHTML = `
@@ -1271,8 +1281,9 @@
           <p style="font-size:0.88rem; margin-top:4px; color:#78350F;">${escapeHtml(item.secretDetail)}</p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+          <button type="button" class="btn btn-primary btn-sm" id="modalEditItemBtn">✏️ Sửa nội dung tin</button>
           <button type="button" class="btn btn-found btn-sm" id="modalMarkReturnedBtn">✅ Đánh dấu đã trao trả (RETURNED)</button>
-          <label for="modalUpdateImageInput" class="btn btn-primary btn-sm" style="cursor:pointer; margin:0;">📷 Thêm / Đổi ảnh</label>
+          <label for="modalUpdateImageInput" class="btn btn-outline btn-sm" style="cursor:pointer; margin:0;">📷 Thêm / Đổi ảnh</label>
           <input type="file" id="modalUpdateImageInput" accept="image/*" style="display:none;" />
           <button type="button" class="btn btn-outline btn-sm" id="modalGoProfileClaimsBtn">Xem yêu cầu xác minh</button>
         </div>
@@ -1378,10 +1389,42 @@
       </div>
 
       ${actionHTML}
+      ${
+        isAdmin && !isOwner && item.status !== "RETURNED"
+          ? `<div style="margin-top:14px; padding:12px 14px; background:#F1F5F9; border:1px solid var(--border); border-radius:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <span style="font-size:0.84rem; font-weight:700; color:var(--brand);">Công cụ Quản trị viên:</span>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" id="modalEditItemBtn">✏️ Sửa nội dung tin</button>
+                <button type="button" class="btn btn-lost btn-sm" id="modalAdminDeleteBtn">🗑️ Xóa tin</button>
+              </div>
+            </div>`
+          : ""
+      }
       ${matchesHTML}
     `;
 
     openModal("Chi tiết tin đăng", bodyHTML);
+
+    const modalEditItemBtn = document.getElementById("modalEditItemBtn");
+    if (modalEditItemBtn) {
+      modalEditItemBtn.addEventListener("click", () => openEditItemModal(item.id));
+    }
+
+    const modalAdminDeleteBtn = document.getElementById("modalAdminDeleteBtn");
+    if (modalAdminDeleteBtn) {
+      modalAdminDeleteBtn.addEventListener("click", async () => {
+        if (!confirm("Bạn chắc chắn muốn xóa tin này?")) return;
+        if (useFirebase) {
+          await db.collection("items").doc(item.id).delete();
+        } else {
+          state.items = state.items.filter((i) => i.id !== item.id);
+          saveLocalState();
+          renderAll();
+        }
+        closeModal();
+        showToast("Đã xóa tin đăng!", "success");
+      });
+    }
 
     const startItemChatBtn = document.getElementById("startItemChatBtn");
     if (startItemChatBtn) {
@@ -1477,6 +1520,197 @@
         switchView("profile");
       });
     }
+  }
+
+  function openEditItemModal(itemId) {
+    const item = state.items.find((i) => i.id === itemId);
+    const user = state.currentUser;
+    if (!item || !user || (item.authorId !== user.id && !user.isAdmin)) {
+      showToast("Bạn không có quyền chỉnh sửa tin đăng này.", "warn");
+      return;
+    }
+
+    let draftImageData = item.imageData || "";
+
+    const catOptions = CATEGORIES.map(
+      (c) => `<option value="${escapeHtml(c)}" ${item.category === c ? "selected" : ""}>${escapeHtml(c)}</option>`
+    ).join("");
+
+    const areaOptions = ULIS_AREAS.map(
+      (a) => `<option value="${a.id}" ${item.areaId === a.id ? "selected" : ""}>${escapeHtml(a.name)}</option>`
+    ).join("");
+
+    const statusOptions = [
+      { value: "LOST", label: "Đang tìm (Lost)" },
+      { value: "FOUND", label: "Đã nhặt được (Found)" },
+      { value: "CLAIM_REQUESTED", label: "Có yêu cầu nhận" },
+      { value: "MATCHED", label: "Đang kết nối" },
+      { value: "RETURNED", label: "Đã trao trả (RETURNED)" }
+    ]
+      .map(
+        (s) => `<option value="${s.value}" ${item.status === s.value ? "selected" : ""}>${s.label}</option>`
+      )
+      .join("");
+
+    const bodyHTML = `
+      <form id="editItemForm">
+        <div class="form-row">
+          <div class="form-field">
+            <label for="editType">Loại tin *</label>
+            <select id="editType" class="form-control" required>
+              <option value="LOST" ${item.type === "LOST" ? "selected" : ""}>Báo mất đồ (LOST)</option>
+              <option value="FOUND" ${item.type === "FOUND" ? "selected" : ""}>Nhặt được đồ (FOUND)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="editStatus">Trạng thái *</label>
+            <select id="editStatus" class="form-control" required>${statusOptions}</select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="editTitle">Tên món đồ *</label>
+            <input type="text" id="editTitle" class="form-control" required value="${escapeHtml(item.title)}" />
+          </div>
+          <div class="form-field">
+            <label for="editCategory">Danh mục *</label>
+            <select id="editCategory" class="form-control" required>${catOptions}</select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="editArea">Khu vực tại ULIS *</label>
+            <select id="editArea" class="form-control" required>${areaOptions}</select>
+          </div>
+          <div class="form-field">
+            <label for="editDate">Ngày mất / nhặt *</label>
+            <input type="date" id="editDate" class="form-control" required value="${escapeHtml(item.date || "")}" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="editPublicDesc">Mô tả chung (hiển thị công khai) *</label>
+          <textarea id="editPublicDesc" class="form-control" rows="3" required>${escapeHtml(item.publicDesc)}</textarea>
+        </div>
+
+        <div class="secret-field-box" style="margin-bottom:14px;">
+          <label for="editSecretDetail" style="display:block; font-weight:700; font-size:0.86rem; margin-bottom:6px; color:#92400E;">
+            🔒 Đặc điểm nhận dạng bí mật (Ẩn khỏi bài công khai) *
+          </label>
+          <textarea id="editSecretDetail" class="form-control" rows="2" required>${escapeHtml(item.secretDetail)}</textarea>
+        </div>
+
+        <div class="form-field">
+          <label for="editHandover">Hướng dẫn liên hệ / Bàn giao an toàn *</label>
+          <input type="text" id="editHandover" class="form-control" required value="${escapeHtml(item.handoverNote)}" />
+        </div>
+
+        <div class="form-field">
+          <label>📷 Ảnh món đồ</label>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:4px;">
+            <label for="editImageInput" class="btn btn-outline btn-sm" style="cursor:pointer; margin:0;">Chọn / Đổi ảnh mới</label>
+            <input type="file" id="editImageInput" accept="image/*" style="display:none;" />
+            <button type="button" class="btn btn-outline btn-sm ${draftImageData ? "" : "hidden"}" id="editRemoveImgBtn">✕ Xóa ảnh</button>
+          </div>
+          <div id="editImgPreviewWrap" class="${draftImageData ? "" : "hidden"}" style="margin-top:10px;">
+            <img id="editImgPreview" src="${draftImageData}" alt="Ảnh món đồ" style="max-height:180px; border-radius:10px; border:1px solid var(--border); display:block;" />
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+          <button type="submit" class="btn btn-primary" id="saveEditItemBtn">💾 Lưu thay đổi</button>
+          <button type="button" class="btn btn-outline" id="cancelEditItemBtn">Hủy</button>
+        </div>
+      </form>
+    `;
+
+    openModal("Chỉnh sửa nội dung tin đăng", bodyHTML);
+
+    const imgInput = document.getElementById("editImageInput");
+    const imgWrap = document.getElementById("editImgPreviewWrap");
+    const imgEl = document.getElementById("editImgPreview");
+    const removeBtn = document.getElementById("editRemoveImgBtn");
+
+    imgInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        draftImageData = await compressImage(file, 640, 0.72);
+        imgEl.src = draftImageData;
+        imgWrap.classList.remove("hidden");
+        removeBtn.classList.remove("hidden");
+        showToast("Đã tải ảnh mới sẵn sàng lưu!", "success");
+      } catch (err) {
+        showToast("Không đọc được định dạng ảnh này (nếu là ảnh iPhone .HEIC hãy chọn ảnh JPG/PNG).", "warn");
+      }
+    });
+
+    removeBtn.addEventListener("click", () => {
+      draftImageData = "";
+      imgInput.value = "";
+      imgEl.src = "";
+      imgWrap.classList.add("hidden");
+      removeBtn.classList.add("hidden");
+    });
+
+    document.getElementById("cancelEditItemBtn").addEventListener("click", () => {
+      if (state.currentView === "admin") closeModal();
+      else openItemDetail(item.id);
+    });
+
+    document.getElementById("editItemForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById("saveEditItemBtn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Đang lưu...";
+
+      try {
+        if (!draftImageData && imgInput.files && imgInput.files[0]) {
+          draftImageData = await compressImage(imgInput.files[0], 640, 0.72);
+        }
+        const areaId = document.getElementById("editArea").value;
+        const areaObj = ULIS_AREAS.find((a) => a.id === areaId);
+
+        const updates = {
+          type: document.getElementById("editType").value,
+          status: document.getElementById("editStatus").value,
+          title: document.getElementById("editTitle").value.trim(),
+          category: document.getElementById("editCategory").value,
+          areaId,
+          areaName: areaObj ? areaObj.name : item.areaName,
+          date: document.getElementById("editDate").value,
+          publicDesc: document.getElementById("editPublicDesc").value.trim(),
+          secretDetail: document.getElementById("editSecretDetail").value.trim(),
+          handoverNote: document.getElementById("editHandover").value.trim(),
+          imageData: draftImageData,
+          updatedAt: Date.now()
+        };
+
+        if (useFirebase) {
+          await db.collection("items").doc(item.id).update(updates);
+          Object.assign(item, updates);
+        } else {
+          Object.assign(item, updates);
+          saveLocalState();
+          renderAll();
+        }
+
+        showToast("Đã lưu thay đổi nội dung tin đăng!", "success");
+        if (state.currentView === "admin") {
+          closeModal();
+          renderAdminView();
+        } else {
+          openItemDetail(item.id);
+        }
+      } catch (err) {
+        console.error("Update item error:", err);
+        showToast("Lỗi khi lưu chỉnh sửa: " + err.message, "warn");
+        saveBtn.disabled = false;
+        saveBtn.textContent = "💾 Lưu thay đổi";
+      }
+    });
   }
 
   async function submitClaim(item, answer, meetingNote) {
@@ -1943,8 +2177,9 @@
               Người đăng: ${escapeHtml(item.authorName)} · 📍 ${escapeHtml(item.areaName)}
             </div>
           </div>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-outline btn-sm" data-open-item="${item.id}">Xem</button>
+            <button type="button" class="btn btn-primary btn-sm" data-edit-item="${item.id}">✏️ Sửa tin</button>
             <button type="button" class="btn btn-lost btn-sm" data-admin-delete-item="${item.id}">🗑️ Xóa tin</button>
           </div>
         </div>
@@ -2454,6 +2689,12 @@
       if (adminTabBtn) {
         adminState.tab = adminTabBtn.getAttribute("data-admin-tab");
         renderAdminView();
+        return;
+      }
+
+      const editItemBtn = e.target.closest("[data-edit-item]");
+      if (editItemBtn) {
+        openEditItemModal(editItemBtn.getAttribute("data-edit-item"));
         return;
       }
 
