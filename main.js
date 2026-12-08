@@ -20,6 +20,34 @@
   let auth = null;
   let db = null;
   let unsubscribeChats = null;
+  let authReady = false;
+  let pendingHashView = null;
+
+  const VALID_VIEWS = [
+    "home",
+    "about",
+    "find",
+    "map",
+    "report",
+    "how-it-works",
+    "feedback",
+    "chat",
+    "profile",
+    "admin"
+  ];
+
+  const VIEW_TITLES = {
+    home: "BACK2U – Nền tảng Lost & Found cho cộng đồng ULIS",
+    about: "Về dự án – ULIS BACK2U",
+    find: "Tra cứu tin – ULIS BACK2U",
+    map: "Bản đồ khuôn viên – ULIS BACK2U",
+    report: "Đăng tin Lost / Found – ULIS BACK2U",
+    "how-it-works": "Cách hoạt động – ULIS BACK2U",
+    feedback: "Đánh giá & Góp ý – ULIS BACK2U",
+    chat: "Tin nhắn kín 1-1 – ULIS BACK2U",
+    profile: "Tài khoản & Xác minh – ULIS BACK2U",
+    admin: "Trang Quản trị – ULIS BACK2U"
+  };
 
   const SUPER_ADMIN_EMAILS = [
     "nttn221@gmail.com",
@@ -190,6 +218,12 @@
               unsubscribeChats();
               unsubscribeChats = null;
             }
+          }
+          authReady = true;
+          if (pendingHashView) {
+            const target = pendingHashView;
+            pendingHashView = null;
+            switchView(target, { skipHashUpdate: true });
           }
           renderAll();
         });
@@ -533,16 +567,37 @@
   /* ========================
      Navigation & View Switcher
      ======================== */
+  function getViewFromHash() {
+    const raw = (window.location.hash || "").replace(/^#\/?/, "").split("?")[0].trim();
+    return VALID_VIEWS.includes(raw) ? raw : "home";
+  }
+
+  function syncViewFromHash() {
+    const targetView = getViewFromHash();
+    const needsAuth = targetView === "profile" || targetView === "chat" || targetView === "admin";
+    if (needsAuth && useFirebase && !authReady) {
+      pendingHashView = targetView;
+      return;
+    }
+    closeModal();
+    switchView(targetView, { skipHashUpdate: true });
+  }
+
   function switchView(viewName, options = {}) {
+    if (!VALID_VIEWS.includes(viewName)) viewName = "home";
+
     if (viewName === "profile" && !state.currentUser) {
+      if (options.skipHashUpdate) window.history.replaceState(null, "", "#home");
       openAuthModal("login", "Đăng nhập hoặc tạo tài khoản để xem tin đã đăng và duyệt yêu cầu xác minh.");
       return;
     }
     if (viewName === "chat" && !state.currentUser) {
+      if (options.skipHashUpdate) window.history.replaceState(null, "", "#home");
       openAuthModal("login", "Đăng nhập hoặc tạo tài khoản để nhắn tin kín và theo dõi cuộc trò chuyện của bạn.");
       return;
     }
     if (viewName === "admin" && (!state.currentUser || !state.currentUser.isAdmin)) {
+      if (options.skipHashUpdate) window.history.replaceState(null, "", "#home");
       showToast("Bạn không có quyền truy cập trang Quản trị!", "warn");
       return;
     }
@@ -555,6 +610,17 @@
       btn.classList.toggle("active", btn.getAttribute("data-nav") === viewName);
     });
     document.getElementById("mobileMenu").classList.remove("open");
+
+    if (VIEW_TITLES[viewName]) {
+      document.title = VIEW_TITLES[viewName];
+    }
+
+    if (!options.skipHashUpdate) {
+      const targetHash = `#${viewName}`;
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+    }
 
     if (viewName === "find") renderFindList();
     if (viewName === "map") renderFullMap();
@@ -2993,6 +3059,12 @@
     populateSelectOptions();
     document.getElementById("repDate").value = getDaysAgoISO(0);
     bindEvents();
+    window.addEventListener("hashchange", syncViewFromHash);
     initBackend();
+    if (window.location.hash) {
+      syncViewFromHash();
+    } else {
+      window.history.replaceState(null, "", "#home");
+    }
   });
 })();
