@@ -1117,6 +1117,19 @@
     const secretDetail = document.getElementById("repSecretDetail").value.trim();
     const handoverNote = document.getElementById("repHandover").value.trim();
 
+    const submitBtn = document.getElementById("repSubmitBtn");
+    submitBtn.disabled = true;
+
+    // Đảm bảo ảnh đã được nén xong trước khi lưu (tránh bấm Đăng tin quá nhanh)
+    const repImgInput = document.getElementById("repImage");
+    if (!state.uploadedImageData && repImgInput && repImgInput.files && repImgInput.files[0]) {
+      try {
+        state.uploadedImageData = await compressImage(repImgInput.files[0], 640, 0.72);
+      } catch (imgErr) {
+        console.warn("Compress on submit failed:", imgErr);
+      }
+    }
+
     const newItem = {
       type,
       title,
@@ -1136,9 +1149,6 @@
       isDemo: false,
       createdAt: Date.now()
     };
-
-    const submitBtn = document.getElementById("repSubmitBtn");
-    submitBtn.disabled = true;
 
     try {
       let createdItem = { id: "item-" + Date.now(), ...newItem };
@@ -1262,6 +1272,8 @@
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
           <button type="button" class="btn btn-found btn-sm" id="modalMarkReturnedBtn">✅ Đánh dấu đã trao trả (RETURNED)</button>
+          <label for="modalUpdateImageInput" class="btn btn-primary btn-sm" style="cursor:pointer; margin:0;">📷 Thêm / Đổi ảnh</label>
+          <input type="file" id="modalUpdateImageInput" accept="image/*" style="display:none;" />
           <button type="button" class="btn btn-outline btn-sm" id="modalGoProfileClaimsBtn">Xem yêu cầu xác minh</button>
         </div>
       `;
@@ -1432,6 +1444,28 @@
       markReturnedBtn.addEventListener("click", async () => {
         await updateItemStatus(item.id, "RETURNED");
         closeModal();
+      });
+    }
+
+    const modalUpdateImageInput = document.getElementById("modalUpdateImageInput");
+    if (modalUpdateImageInput) {
+      modalUpdateImageInput.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const compressed = await compressImage(file, 640, 0.72);
+          if (useFirebase) {
+            await db.collection("items").doc(item.id).update({ imageData: compressed });
+          } else {
+            item.imageData = compressed;
+            saveLocalState();
+            renderAll();
+          }
+          showToast("Đã cập nhật ảnh món đồ thành công!", "success");
+          openItemDetail(item.id);
+        } catch (err) {
+          showToast("Không đọc được định dạng ảnh này (nếu là ảnh iPhone .HEIC hãy chuyển sang JPG/PNG).", "warn");
+        }
       });
     }
 
@@ -2563,7 +2597,7 @@
         if (previewWrap) previewWrap.classList.remove("hidden");
         showToast("Đã tải ảnh món đồ lên sẵn sàng!", "success");
       } catch (err) {
-        showToast("Không thể đọc file ảnh này.", "warn");
+        showToast("Không đọc được file ảnh này (nếu là ảnh iPhone .HEIC hãy chọn ảnh JPG/PNG hoặc chụp màn hình lại).", "warn");
       }
     });
 
