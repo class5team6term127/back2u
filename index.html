@@ -397,15 +397,103 @@
     .chat-mobile-back {
       display: none;
     }
+    .chat-head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .chat-head-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .chat-head-name {
+      font-weight: 800;
+      font-size: 0.96rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-head-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-view-item-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
     @media (max-width: 780px) {
+      #view-chat .page-banner {
+        padding: 18px 0 16px !important;
+      }
+      #view-chat .page-banner .display-title {
+        font-size: 1.35rem !important;
+        margin-bottom: 4px !important;
+      }
+      #view-chat .page-banner .section-desc {
+        display: none !important;
+      }
       .chat-layout {
         grid-template-columns: minmax(0, 1fr);
-        min-height: 520px;
+        height: calc(100dvh - 180px);
+        min-height: 440px;
+        max-height: 620px;
         width: 100%;
         max-width: 100%;
       }
       .chat-sidebar {
         border-right: none;
+      }
+      .chat-main-head {
+        padding: 10px 12px !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
+      }
+      .chat-head-left {
+        gap: 8px !important;
+      }
+      .chat-mobile-back {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px !important;
+        height: 34px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        flex-shrink: 0;
+      }
+      .chat-back-label {
+        display: none !important;
+      }
+      .chat-main-head .chat-avatar {
+        width: 34px;
+        height: 34px;
+        font-size: 0.78rem;
+      }
+      .chat-head-name {
+        font-size: 0.9rem;
+      }
+      .chat-head-sub {
+        font-size: 0.74rem;
+      }
+      .chat-view-item-btn {
+        padding: 6px 10px !important;
+        font-size: 0.76rem !important;
+      }
+      .chat-messages {
+        padding: 12px !important;
+      }
+      .chat-safety-bar {
+        padding: 6px 12px !important;
+        font-size: 0.72rem !important;
+      }
+      .chat-input-form {
+        padding: 10px 12px !important;
+        gap: 8px !important;
       }
       .chat-input-form input {
         min-width: 0;
@@ -415,9 +503,6 @@
       }
       .chat-layout.mobile-chat-open .chat-sidebar {
         display: none;
-      }
-      .chat-mobile-back {
-        display: inline-flex;
       }
     }
     /* Nút tài khoản trên header chỉ hiển thị avatar tròn gọn gàng */

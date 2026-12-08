@@ -2529,19 +2529,19 @@
 
     mainPane.innerHTML = `
       <div class="chat-main-head">
-        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-          <button type="button" class="btn btn-outline btn-sm chat-mobile-back" id="chatBackToListBtn">← Danh sách</button>
+        <div class="chat-head-left">
+          <button type="button" class="btn btn-outline btn-sm chat-mobile-back" id="chatBackToListBtn" aria-label="Quay lại danh sách">
+            <span class="chat-back-arrow">←</span><span class="chat-back-label"> Danh sách</span>
+          </button>
           <div class="chat-avatar">${escapeHtml(getInitials(other.name))}</div>
-          <div style="min-width:0;">
-            <div style="font-weight:800; font-size:0.96rem;">${escapeHtml(other.name)}</div>
-            <div style="font-size:0.78rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-              🔒 Đoạn chat kín · ${escapeHtml(activeChat.itemTitle)}
-            </div>
+          <div class="chat-head-info">
+            <div class="chat-head-name">${escapeHtml(other.name)}</div>
+            <div class="chat-head-sub">🔒 ${escapeHtml(activeChat.itemTitle)}</div>
           </div>
         </div>
         ${
           activeChat.itemId && activeChat.itemId !== "general"
-            ? `<button type="button" class="btn btn-outline btn-sm" data-open-item="${activeChat.itemId}">Xem tin gốc</button>`
+            ? `<button type="button" class="btn btn-outline btn-sm chat-view-item-btn" data-open-item="${activeChat.itemId}">Tin gốc</button>`
             : ""
         }
       </div>
