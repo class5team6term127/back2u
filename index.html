@@ -29,14 +29,15 @@
     .hero-title {
       line-height: 1.24 !important;
     }
-    /* Khung Video hướng dẫn 16:9 */
+    /* Khung Video hướng dẫn 16:9 (đủ chiều cao tối thiểu để không cắt thanh điều khiển Drive) */
     .video-guide-frame {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
+      min-height: 360px;
       border-radius: 16px;
       overflow: hidden;
-      background: linear-gradient(135deg, rgba(15, 29, 64, 0.92), rgba(34, 60, 119, 0.85));
+      background: #000000;
       border: 1.5px solid rgba(255, 255, 255, 0.22);
       display: flex;
       flex-direction: column;
@@ -49,11 +50,17 @@
     .video-guide-frame iframe,
     .video-guide-frame video {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
       border: 0;
-      object-fit: cover;
+      display: block;
+    }
+    @media (max-width: 768px) {
+      .video-guide-frame {
+        min-height: 260px;
+      }
     }
     .video-play-badge {
       width: 60px;
@@ -2002,6 +2009,7 @@
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-white btn-sm" data-nav="report">+ Thử đăng tin ngay</button>
                   <button type="button" class="btn btn-glass btn-sm" id="homeOpenGuideBtn">Đọc hướng dẫn nhanh</button>
+                  <a href="https://drive.google.com/file/d/1FOoGfO_Y6VOkZ4TjHjQjWLLh5umJsK9d/view" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">↗ Mở video trên Drive</a>
                 </div>
               </div>
 
