@@ -57,9 +57,25 @@
       border: 0;
       display: block;
     }
+    /* Tách khối video hướng dẫn sang bố cục khung ngang 16:9 tràn rộng */
+    #video-guide-section.demo-walkthrough-box {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 22px !important;
+      align-items: stretch !important;
+    }
+    #video-guide-section .video-guide-frame {
+      width: 100% !important;
+      aspect-ratio: 16 / 9 !important;
+      min-height: 0 !important;
+      height: auto !important;
+    }
     @media (max-width: 768px) {
       .video-guide-frame {
-        min-height: 260px;
+        min-height: 220px;
+      }
+      #video-guide-section .video-guide-frame {
+        min-height: 200px !important;
       }
     }
     .video-play-badge {
@@ -2009,14 +2025,14 @@
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-white btn-sm" data-nav="report">+ Thử đăng tin ngay</button>
                   <button type="button" class="btn btn-glass btn-sm" id="homeOpenGuideBtn">Đọc hướng dẫn nhanh</button>
-                  <a href="https://drive.google.com/file/d/1FOoGfO_Y6VOkZ4TjHjQjWLLh5umJsK9d/view" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">↗ Mở video trên Drive</a>
+                  <a href="https://drive.google.com/file/d/1Erc0hcrcdVgPGuo_W1ZkaOR87RZazomH/view" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">↗ Mở video trên Drive</a>
                 </div>
               </div>
 
               <!-- KHUNG NHÚNG VIDEO HƯỚNG DẪN SỬ DỤNG (Google Drive Preview) -->
               <div class="video-guide-frame" id="guideVideoBox" style="padding:0;">
                 <iframe
-                  src="https://drive.google.com/file/d/1FOoGfO_Y6VOkZ4TjHjQjWLLh5umJsK9d/preview"
+                  src="https://drive.google.com/file/d/1Erc0hcrcdVgPGuo_W1ZkaOR87RZazomH/preview"
                   title="Video hướng dẫn sử dụng ULIS BACK2U"
                   allow="autoplay; fullscreen"
                   allowfullscreen
