@@ -2820,15 +2820,21 @@
       document.getElementById("mobileMenu").classList.toggle("open");
     });
 
-    document.getElementById("heroLostBtn").addEventListener("click", () => switchView("report", { reportType: "LOST" }));
-    document.getElementById("heroFoundBtn").addEventListener("click", () => switchView("report", { reportType: "FOUND" }));
-    document.getElementById("emptyToReportBtn").addEventListener("click", () => switchView("report", { reportType: "LOST" }));
+    const heroLostBtn = document.getElementById("heroLostBtn");
+    if (heroLostBtn) heroLostBtn.addEventListener("click", () => switchView("report", { reportType: "LOST" }));
+    const heroFoundBtn = document.getElementById("heroFoundBtn");
+    if (heroFoundBtn) heroFoundBtn.addEventListener("click", () => switchView("report", { reportType: "FOUND" }));
+    const emptyToReportBtn = document.getElementById("emptyToReportBtn");
+    if (emptyToReportBtn) emptyToReportBtn.addEventListener("click", () => switchView("report", { reportType: "LOST" }));
 
-    document.getElementById("heroSearchForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      document.getElementById("filterKeyword").value = document.getElementById("heroSearchInput").value.trim();
-      switchView("find");
-    });
+    const heroSearchForm = document.getElementById("heroSearchForm");
+    if (heroSearchForm) {
+      heroSearchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        document.getElementById("filterKeyword").value = document.getElementById("heroSearchInput").value.trim();
+        switchView("find");
+      });
+    }
 
     ["filterKeyword", "filterType", "filterCategory", "filterArea", "filterStatus", "filterTime"].forEach((id) => {
       document.getElementById(id).addEventListener("input", renderFindList);

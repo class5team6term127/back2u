@@ -890,6 +890,52 @@
       object-fit: cover !important;
       display: block !important;
     }
+    /* Banner Logo tối giản thay cho Hero cũ */
+    .hero.hero-brand-banner {
+      background: #FFFFFF !important;
+      color: var(--brand) !important;
+      padding: 42px 0 36px !important;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .hero.hero-brand-banner::before,
+    .hero.hero-brand-banner::after {
+      display: none !important;
+    }
+    .hero-brand-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .hero-brand-logo {
+      width: 100%;
+      max-width: 780px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .hero-brand-tagline {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--brand);
+      background: #EFF5FF;
+      border: 1px solid #D6E4FF;
+      padding: 8px 20px;
+      border-radius: 999px;
+      display: inline-block;
+      margin: 0;
+    }
+    @media (max-width: 768px) {
+      .hero.hero-brand-banner {
+        padding: 24px 0 22px !important;
+      }
+      .hero-brand-tagline {
+        font-size: 0.85rem;
+        padding: 7px 14px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -962,83 +1008,11 @@
          VIEW 1: HOME (DISCORD-STYLE LAYOUT & BENTO SHOWCASE)
          ===================================================== -->
     <section id="view-home" class="view-section active">
-      <!-- HERO (#223C77 Deep Navy + Floating App Frame) -->
-      <div class="hero">
-        <div class="container hero-grid">
-          <div>
-            <div class="hero-slogan">
-              <span>✨</span>
-              <span>Every lost thing finds its way home</span>
-            </div>
-            <h1 class="hero-title">MẤT ĐỒ Ở ULIS?<br/><span>TÌM NGAY TẠI BACK2U.</span></h1>
-            <p class="hero-subtitle">
-              Nền tảng tập trung kết nối người làm mất và người nhặt được đồ trong cộng đồng sinh viên ULIS. Tra cứu nhanh theo danh mục, thời gian, khu vực và xác minh trao trả an toàn.
-            </p>
-
-            <form class="hero-search-form" id="heroSearchForm">
-              <input
-                type="text"
-                id="heroSearchInput"
-                class="hero-search-input"
-                placeholder="Tìm AirPods, ví, thẻ sinh viên, bình nước…"
-                aria-label="Tìm kiếm đồ thất lạc"
-              />
-              <button type="submit" class="btn btn-primary btn-sm" style="padding:11px 22px;">Tìm kiếm</button>
-            </form>
-
-            <div class="hero-cta-row">
-              <button type="button" class="btn btn-white" id="heroLostBtn">🔴 Tôi bị mất đồ</button>
-              <button type="button" class="btn btn-glass" id="heroFoundBtn">🟢 Tôi nhặt được đồ</button>
-              <button type="button" class="btn btn-glass" data-nav="map">🗺️ Xem bản đồ</button>
-            </div>
-
-            <div class="hero-trust-row">
-              <span>🔒 Ẩn đặc điểm bí mật</span>
-              <span>📍 Ghim theo khu vực – không lộ GPS</span>
-              <span>🎓 Dành riêng cho sinh viên ULIS</span>
-            </div>
-          </div>
-
-          <!-- Floating Glassmorphic App Mockup (Discord Style) -->
-          <div class="hero-app-frame">
-            <div class="hero-app-inner">
-              <div class="app-window-dots">
-                <div class="dots-left"><span></span><span></span><span></span></div>
-                <span class="badge badge-matched">Lost it? Let's get it BACK2U</span>
-              </div>
-
-              <div class="hero-flow-preview">
-                <div class="mini-flow-card" data-open-item="item-102">
-                  <div class="mini-flow-icon" style="background:#FEF2F2; color:#DC2626;">🎧</div>
-                  <div style="flex:1;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                      <h4>Mất tai nghe AirPods Pro</h4>
-                      <span class="badge badge-lost">LOST</span>
-                    </div>
-                    <p>Nhà B2 · Hôm nay · Minh Anh đăng tin</p>
-                  </div>
-                </div>
-
-                <div class="mini-flow-card" data-open-item="item-101">
-                  <div class="mini-flow-icon" style="background:#F0FDF4; color:#15803D;">✅</div>
-                  <div style="flex:1;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                      <h4>Nhặt được AirPods Pro (hộp trắng)</h4>
-                      <span class="badge badge-found">FOUND</span>
-                    </div>
-                    <p>Nhà B2 · Hôm nay · Quốc Bảo đăng tin</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="hero-match-banner">
-                <div>
-                  <strong>Gợi ý khớp tin tự động:</strong> Cùng <em>Thiết bị điện tử</em> tại <em>Nhà B2</em>. Bấm để xem chi tiết!
-                </div>
-                <button type="button" class="btn btn-white btn-sm" data-open-item="item-101">Thử ngay</button>
-              </div>
-            </div>
-          </div>
+      <!-- HERO BANNER TỐI GIẢN (LOGO + TÊN WEB ULIS BACK2U) -->
+      <div class="hero hero-brand-banner">
+        <div class="container hero-brand-inner">
+          <img src="logo.jpg" alt="ULIS BACK2U – Every lost thing finds its way home" class="hero-brand-logo" />
+          <p class="hero-brand-tagline">Nền tảng hỗ trợ tìm kiếm &amp; trao trả đồ thất lạc dành cho cộng đồng ULIS</p>
         </div>
       </div>
 
