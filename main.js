@@ -92,6 +92,39 @@
       .replace(/'/g, "&#39;");
   }
 
+  function formatItemTime(item) {
+    if (!item) return "";
+    const now = Date.now();
+    let ts = null;
+
+    if (typeof item.createdAt === "number" && item.createdAt > 0) {
+      ts = item.createdAt;
+    } else if (item.createdAt && typeof item.createdAt.toMillis === "function") {
+      ts = item.createdAt.toMillis();
+    } else if (item.date) {
+      const parsed = Date.parse(item.date + "T00:00:00");
+      if (!isNaN(parsed)) ts = parsed;
+    }
+
+    if (!ts) return item.timeText || item.date || "";
+
+    const diffMs = now - ts;
+    if (diffMs < 60 * 1000) return "Vừa xong";
+    const diffMins = Math.floor(diffMs / (60 * 1000));
+    if (diffMins < 60) return `${diffMins} phút trước`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours} giờ trước`;
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays === 1) return "Hôm qua";
+    if (diffDays < 7) return `${diffDays} ngày trước`;
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)} tuần trước`;
+
+    const d = new Date(ts);
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    return `${dd}/${mm}/${d.getFullYear()}`;
+  }
+
   function getInitials(name) {
     const parts = (name || "U").trim().split(/\s+/);
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
@@ -725,7 +758,7 @@
           <p class="item-desc">${escapeHtml(item.publicDesc)}</p>
           <div class="item-meta">
             <span>📍 ${escapeHtml(item.areaName)}</span>
-            <span>🕒 ${escapeHtml(item.timeText || item.date)}</span>
+            <span>🕒 ${escapeHtml(formatItemTime(item))}</span>
           </div>
         </div>
       </article>
@@ -1086,7 +1119,7 @@
                 <span class="badge ${st.badgeClass}">${st.label}</span>
               </div>
               <div style="font-weight:700; font-size:0.9rem; margin-bottom:3px;">${escapeHtml(item.title)}</div>
-              <div style="font-size:0.79rem; color:var(--text-muted);">📍 ${escapeHtml(item.areaName)} · 🕒 ${escapeHtml(item.timeText || item.date)}</div>
+              <div style="font-size:0.79rem; color:var(--text-muted);">📍 ${escapeHtml(item.areaName)} · 🕒 ${escapeHtml(formatItemTime(item))}</div>
             </div>
           `;
         })
@@ -1429,7 +1462,7 @@
           <div class="detail-meta-list">
             <div><strong>Danh mục:</strong> ${escapeHtml(item.category)}</div>
             <div><strong>Khu vực ULIS:</strong> 📍 ${escapeHtml(item.areaName)}</div>
-            <div><strong>Thời gian:</strong> 🕒 ${escapeHtml(item.timeText || item.date)} (${escapeHtml(item.date)})</div>
+            <div><strong>Thời gian:</strong> 🕒 ${escapeHtml(formatItemTime(item))} (${escapeHtml(item.date)})</div>
             <div><strong>Người đăng:</strong> 👤 ${escapeHtml(item.authorName)} ${item.authorRole ? `<span class="badge badge-neutral" style="margin-left:4px;">${escapeHtml(item.authorRole)}</span>` : ""}</div>
           </div>
         </div>
