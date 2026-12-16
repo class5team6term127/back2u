@@ -1215,31 +1215,19 @@
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-white btn-sm" data-nav="about">Tìm hiểu thêm về dự án →</button>
                   <button type="button" class="btn btn-glass btn-sm" data-nav="how-it-works">Xem video hướng dẫn thao tác</button>
+                  <a href="https://drive.google.com/file/d/1W_QqpJhsON7aPFjaLA1E3eSn29RJWrZE/view" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">↗ Mở video trên Drive</a>
                 </div>
               </div>
 
-              <!-- KHUNG NHÚNG VIDEO GIỚI THIỆU DỰ ÁN: Khi quay xong, bỏ comment thẻ <iframe> hoặc <video> bên dưới -->
-              <div class="video-guide-frame" id="introVideoBox">
-                <!--
-                CÁCH 1 - Nhúng link YouTube (thay MA_VIDEO_GIOI_THIEU bằng ID video của nhóm):
+              <!-- KHUNG NHÚNG VIDEO GIỚI THIỆU DỰ ÁN (Google Drive Preview) -->
+              <div class="video-guide-frame" id="introVideoBox" style="padding:0;">
                 <iframe
-                  src="https://www.youtube.com/embed/MA_VIDEO_GIOI_THIEU"
+                  src="https://drive.google.com/file/d/1W_QqpJhsON7aPFjaLA1E3eSn29RJWrZE/preview"
                   title="Video giới thiệu dự án ULIS BACK2U"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowfullscreen>
+                  allow="autoplay; fullscreen"
+                  allowfullscreen
+                  loading="lazy">
                 </iframe>
-                -->
-                <!--
-                CÁCH 2 - Dùng file MP4 để trong thư mục assets/video-gioi-thieu.mp4:
-                <video controls playsinline poster="assets/video-intro-poster.jpg">
-                  <source src="assets/video-gioi-thieu.mp4" type="video/mp4" />
-                </video>
-                -->
-                <div class="video-play-badge">▶</div>
-                <strong style="font-size:1rem; margin-bottom:4px;">Video giới thiệu dự án ULIS BACK2U</strong>
-                <span style="font-size:0.82rem; color:#CBD9F5; max-width:300px;">
-                  Video giới thiệu do Nhóm 122 thực hiện (đang cập nhật link video)
-                </span>
               </div>
             </div>
           </div>
