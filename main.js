@@ -2240,6 +2240,22 @@
         <li><strong>Tìm đồ &amp; Bản đồ:</strong> Tra cứu theo từ khóa hoặc bấm trực tiếp vào các tòa nhà (B2, Sunwah, Khu C, A1–A3, Căng tin...) trên bản đồ ngang ULIS.</li>
         <li><strong>Xác minh &amp; Trao trả:</strong> Người khác mở tin, bấm <em>“Tôi nghĩ đây là đồ của mình”</em> và nhập đặc điểm bí mật → Chủ bài đăng vào <strong>Tài khoản</strong> để duyệt và chuyển trạng thái sang <strong>RETURNED</strong>.</li>
       </ol>
+
+      <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <strong style="font-size:0.95rem; color:var(--brand);">🎬 Video hướng dẫn sử dụng chi tiết</strong>
+          <a href="https://drive.google.com/file/d/1IuVEQteCr-xDv-ZqMPFVzzj4BOs4HBfs/view" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">↗ Mở trên Drive</a>
+        </div>
+        <div class="video-guide-frame" style="padding:0; min-height:280px;">
+          <iframe
+            src="https://drive.google.com/file/d/1IuVEQteCr-xDv-ZqMPFVzzj4BOs4HBfs/preview"
+            title="Video hướng dẫn sử dụng ULIS BACK2U"
+            allow="autoplay; fullscreen"
+            allowfullscreen
+            loading="lazy">
+          </iframe>
+        </div>
+      </div>
       `
     );
   }
